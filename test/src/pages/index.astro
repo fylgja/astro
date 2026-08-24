@@ -1,0 +1,24 @@
+---
+import Base from "@fylgja/astro/layouts/Base.astro";
+import { SkipLink, Speculation } from "@fylgja/astro/components";
+import DirectSkipLink from "@fylgja/astro/components/SkipLink.astro";
+import "../main.css";
+---
+
+<Base
+	title="Home"
+	description="Test site for @fylgja/astro."
+	siteName="Fylgja Astro Test"
+	class="prose"
+>
+	<Speculation slot="head" />
+	<SkipLink slot="body-start" id="main" title="Skip to content" />
+	<DirectSkipLink slot="body-start" id="main" title="Skip, imported directly" />
+
+	<h1>@fylgja/astro test</h1>
+	<ul>
+		<li><a href="/markdown/">Markdown</a></li>
+		<li><a href="/mdx/">MDX</a></li>
+		<li><a href="/own-layout/">Own layout</a></li>
+	</ul>
+</Base>

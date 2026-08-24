@@ -1,0 +1,50 @@
+---
+import type { ImageMetadata } from "astro";
+
+import Head from "../components/Head.astro";
+
+interface Props {
+	title?: string;
+	description?: string;
+	siteName?: string;
+	image?: ImageMetadata | string;
+	lang?: string;
+	dir?: string;
+	/** Added to `<main>`, next to the container class. */
+	class?: string;
+	style?: string | Record<string, string>;
+	/** Set on `<html>`, for a Fylgja theme toggle to write to. */
+	theme?: string;
+	/** Passed by Astro when this is used as a Markdown layout, the props above win over it. */
+	frontmatter?: Record<string, any>;
+}
+
+const { frontmatter = {}, class: className, style } = Astro.props;
+
+const title = Astro.props.title ?? frontmatter.title;
+const description = Astro.props.description ?? frontmatter.description;
+const image = Astro.props.image ?? frontmatter.image;
+const siteName = Astro.props.siteName ?? frontmatter.siteName;
+const lang = Astro.props.lang ?? frontmatter.lang ?? "en";
+const dir = Astro.props.dir ?? frontmatter.dir ?? "ltr";
+const theme = Astro.props.theme ?? frontmatter.theme ?? "auto";
+---
+
+<html lang={lang} dir={dir} data-theme={theme}>
+	<Head
+		title={title ?? siteName ?? ""}
+		description={description}
+		siteName={siteName}
+		image={image}
+		sitemap={Astro.site ? "/sitemap-index.xml" : undefined}
+	>
+		<slot name="head" />
+	</Head>
+	<body>
+		<slot name="body-start" />
+		<main id="main" class:list={["container", className]} style={style}>
+			<slot />
+		</main>
+		<slot name="body-end" />
+	</body>
+</html>

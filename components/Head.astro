@@ -1,0 +1,100 @@
+---
+import type { ImageMetadata } from "astro";
+
+interface Props {
+	title: string;
+	description?: string;
+	/** Appended after the title, unless the title already is the site name. */
+	siteName?: string;
+	separator?: string;
+	publisher?: string;
+	image?: ImageMetadata | string;
+	canonical?: URL;
+	pageType?: "website" | "article";
+	favicon?: string | false;
+	icon?: string | false;
+	appleIcon?: string | false;
+	manifest?: string;
+	sitemap?: string;
+	rss?: URL | string;
+	fediverse?: string;
+	twitterHandle?: string;
+	colorScheme?: "light" | "dark" | "light-dark";
+	themeColor?: string;
+	themeColorDark?: string;
+}
+
+const {
+	title,
+	description,
+	siteName,
+	separator = " - ",
+	publisher,
+	image,
+	// Without `site` there is nothing to be absolute against, so the page URL stands in.
+	canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url),
+	pageType = "website",
+	favicon = "/favicon.ico",
+	icon = "/favicon.svg",
+	appleIcon = "/apple-touch-icon.png",
+	manifest,
+	sitemap,
+	rss,
+	fediverse,
+	twitterHandle,
+	colorScheme = "light-dark",
+	themeColor,
+	themeColorDark,
+} = Astro.props;
+
+const pageTitle = siteName && title !== siteName ? `${title}${separator}${siteName}` : title;
+const imageSrc = typeof image === "string" ? image : image?.src;
+---
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="text-scale" content="scale" />
+	{colorScheme !== "light" && <meta name="color-scheme" content={colorScheme} />}
+
+	<title>{pageTitle}</title>
+	<link rel="canonical" href={canonical.href} />
+
+	<meta name="title" content={title} />
+	{description && <meta name="description" content={description} />}
+	{publisher && <meta name="publisher" content={publisher} />}
+	{publisher && <meta name="author" content={publisher} />}
+	<meta name="apple-mobile-web-app-title" content={siteName ?? title} />
+
+	{favicon && <link rel="icon" href={favicon} sizes="32x32" />}
+	{icon && <link rel="icon" href={icon} type="image/svg+xml" />}
+	{appleIcon && <link rel="apple-touch-icon" href={appleIcon} />}
+
+	{
+		themeColorDark && (
+			<meta name="theme-color" content={themeColorDark} media="(prefers-color-scheme: dark)" />
+		)
+	}
+	{themeColor && <meta name="theme-color" content={themeColor} />}
+
+	{manifest && <link rel="manifest" href={manifest} />}
+	{sitemap && <link rel="sitemap" href={sitemap} />}
+	{rss && <link rel="alternate" type="application/rss+xml" title={siteName ?? title} href={rss} />}
+
+	<slot name="socials">
+		<meta property="og:type" content={pageType} />
+		<meta property="og:url" content={Astro.url} />
+		<meta property="og:title" content={title} />
+		{description && <meta property="og:description" content={description} />}
+		{imageSrc && <meta property="og:image" content={new URL(imageSrc, Astro.url)} />}
+		{siteName && <meta property="og:site_name" content={siteName} />}
+		{fediverse && <meta name="fediverse:creator" content={fediverse} />}
+		<meta name="twitter:card" content="summary_large_image" />
+		{twitterHandle && <meta name="twitter:site" content={twitterHandle} />}
+	</slot>
+
+	<meta name="generator" content={Astro.generator} />
+	<meta name="generator" content="Fylgja CSS" />
+
+	<slot />
+</head>

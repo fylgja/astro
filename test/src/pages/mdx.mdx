@@ -1,0 +1,44 @@
+---
+layout: "../layouts/Base.astro"
+---
+
+import { SkipLink } from "@fylgja/astro/components";
+
+# MDX
+
+Components and the Markdown plugins both work on `.mdx` pages.
+
+<SkipLink id="mdx-main" title="Skip, from MDX" />
+
+Heading attributes above come from the `features` default.
+
+> [!NOTE]
+> A note callout.
+
+> [!IMPORTANT]
+> An important callout.
+
+> [!CAUTION]
+> A caution callout.
+
+> [!WARNING]-
+> A collapsible callout, closed on load.
+
+> [!TIP]+
+> A collapsible callout, open on load.
+
+| Column | Column |
+| ------ | ------ |
+| Cell   | Cell   |
+
+An [external link](https://fylgja.dev) next to an [internal link](/markdown/).
+
+> [!NOTE] A custom title
+> Obsidian style, the text after the type becomes the title.
+
+> [!TIP]- Folded with a **custom** title
+> Inline markup in the title survives.
+
+> [!WARNING] Only a title
+
+Sean needs this to work

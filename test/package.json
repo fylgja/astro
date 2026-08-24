@@ -1,0 +1,24 @@
+{
+	"name": "fylgja-astro-test",
+	"version": "0.0.0",
+	"description": "Test site that consumes @fylgja/astro the way a real project does.",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"serve": "astro preview",
+		"verify": "astro build && node verify.js"
+	},
+	"dependencies": {
+		"@fylgja/astro": "file:..",
+		"astro": "^7.1.6"
+	},
+	"devDependencies": {
+		"@fylgja/base": "^2.1.6",
+		"@fylgja/callout": "^1.0.0",
+		"@fylgja/snap-slider": "^2.2.4",
+		"@fylgja/tokens": "^2.2.1",
+		"@fylgja/utilities": "^2.1.4"
+	}
+}
