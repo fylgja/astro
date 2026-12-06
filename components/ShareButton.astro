@@ -55,16 +55,16 @@ const { url, title, text, class: className, style } = Astro.props;
 		const shareData = {
 			title: title,
 			text: desc || undefined,
-			url: url + "?s=",
+			url: url,
 		};
 
-		if (navigator.canShare(shareData)) {
-			try {
-				await navigator.share(shareData);
-			} catch (err) {
-				console.warn("Error sharing", err);
-			}
-			return;
+		// Without the Web Share API `canShare` is absent rather than false, so calling it throws.
+		if (!navigator.canShare?.(shareData)) return;
+
+		try {
+			await navigator.share(shareData);
+		} catch (err) {
+			console.warn("Error sharing", err);
 		}
 	});
 </script>
