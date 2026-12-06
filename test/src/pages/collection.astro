@@ -1,0 +1,47 @@
+---
+import Collection from "@fylgja/astro/components/Collection.astro";
+import Base from "../layouts/Base.astro";
+import pixel from "../pixel.png";
+
+const items = [
+	{
+		title: "Zebra",
+		subtitle: "First artist",
+		year: 2020,
+		tags: ["Jazz", "Ambient"],
+		image: pixel,
+		gallery: [
+			{ src: pixel, label: "Back cover" },
+			{ src: pixel, label: "Vinyl" },
+		],
+		links: [{ url: "https://example.com/zebra", name: "Example" }],
+	},
+	{
+		title: "Apple",
+		subtitle: "Second artist",
+		year: 2024,
+		tags: ["Jazz"],
+		image: pixel,
+	},
+];
+---
+
+<Base title="Collection">
+	<h1>Collection</h1>
+	<Collection
+		items={items}
+		singular="record"
+		plural="records"
+		tagLabel="Genre"
+		allTagsLabel="All genres"
+		storageKey="test-view"
+		sorts={[
+			{ value: "title", label: "By Title" },
+			{ value: "subtitle", label: "By Artist" },
+			{ value: "year-desc", label: "Newest first" },
+		]}
+	/>
+
+	<h2>One view</h2>
+	<Collection items={items.slice(0, 1)} views={["grid"]} />
+</Base>

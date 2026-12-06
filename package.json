@@ -7,6 +7,7 @@
 	"license": "MIT",
 	"type": "module",
 	"main": "index.js",
+	"types": "./types/index.d.ts",
 	"workspaces": [
 		"test"
 	],
@@ -14,25 +15,46 @@
 		"dev": "npm run dev --workspace test",
 		"build": "npm run build --workspace test",
 		"serve": "npm run serve --workspace test",
-		"test": "npm run verify --workspace test"
+		"test": "npm run verify --workspace test",
+		"types": "tsc",
+		"prepack": "npm run types"
 	},
 	"exports": {
-		".": "./index.js",
+		".": {
+			"types": "./types/index.d.ts",
+			"default": "./index.js"
+		},
 		"./components": "./components/index.ts",
 		"./components/*": "./components/*",
 		"./layouts/*": "./layouts/*",
-		"./markdown": "./markdown/index.js",
-		"./markdown/external-links": "./markdown/external-links.js",
-		"./markdown/image-attributes": "./markdown/image-attributes.js",
-		"./markdown/callouts": "./markdown/callouts.js",
-		"./markdown/wrap-tables": "./markdown/wrap-tables.js"
+		"./markdown": {
+			"types": "./types/markdown/index.d.ts",
+			"default": "./markdown/index.js"
+		},
+		"./markdown/external-links": {
+			"types": "./types/markdown/external-links.d.ts",
+			"default": "./markdown/external-links.js"
+		},
+		"./markdown/image-attributes": {
+			"types": "./types/markdown/image-attributes.d.ts",
+			"default": "./markdown/image-attributes.js"
+		},
+		"./markdown/callouts": {
+			"types": "./types/markdown/callouts.d.ts",
+			"default": "./markdown/callouts.js"
+		},
+		"./markdown/wrap-tables": {
+			"types": "./types/markdown/wrap-tables.d.ts",
+			"default": "./markdown/wrap-tables.js"
+		}
 	},
 	"files": [
 		"index.js",
 		"integration.js",
 		"components",
 		"layouts",
-		"markdown"
+		"markdown",
+		"types"
 	],
 	"engines": {
 		"node": ">=20"
@@ -60,6 +82,7 @@
 	},
 	"peerDependencies": {
 		"@fylgja/base": "*",
+		"@fylgja/input-group": "*",
 		"@fylgja/tokens": "*",
 		"@fylgja/utilities": "*",
 		"astro": "^7.0.0",
@@ -69,11 +92,17 @@
 		"@fylgja/base": {
 			"optional": true
 		},
+		"@fylgja/input-group": {
+			"optional": true
+		},
 		"@fylgja/tokens": {
 			"optional": true
 		},
 		"@fylgja/utilities": {
 			"optional": true
 		}
+	},
+	"devDependencies": {
+		"typescript": "^7.0.2"
 	}
 }

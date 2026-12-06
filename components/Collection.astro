@@ -1,0 +1,624 @@
+---
+import { Image, getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+type ImageSource = ImageMetadata | string;
+export type CollectionView = "drawer" | "grid" | "list";
+
+export interface CollectionImage {
+	src: ImageSource;
+	label: string;
+}
+
+export interface CollectionLink {
+	url: string;
+	name: string;
+	/** A `<use>` href, like `/icons.svg#discogs`. Shows the name as text when left out. */
+	icon?: string;
+}
+
+export interface CollectionItem {
+	title: string;
+	subtitle?: string;
+	year?: number;
+	tags?: string[];
+	image: ImageSource;
+	gallery?: CollectionImage[];
+	links?: CollectionLink[];
+}
+
+export interface CollectionSort {
+	value: "title" | "subtitle" | "year-desc" | "year-asc";
+	label: string;
+}
+
+interface Props {
+	items: CollectionItem[];
+	views?: CollectionView[];
+	sorts?: CollectionSort[];
+	singular?: string;
+	plural?: string;
+	tagLabel?: string;
+	allTagsLabel?: string;
+	coverLabel?: string;
+	storageKey?: string;
+	columnSize?: string;
+	class?: string;
+}
+
+const {
+	items,
+	views = ["drawer", "grid", "list"],
+	sorts = [
+		{ value: "year-desc", label: "Newest first" },
+		{ value: "year-asc", label: "Oldest first" },
+		{ value: "title", label: "By Title" },
+	],
+	singular = "item",
+	plural = "items",
+	tagLabel = "Tag",
+	allTagsLabel = "All tags",
+	coverLabel = "Cover",
+	storageKey = "fylgja-collection-view",
+	columnSize = "20rem",
+	class: className,
+} = Astro.props;
+
+const COVER_SIZE = 640;
+const THUMB_SIZE = 160;
+const EAGER_COVERS = 4;
+
+const VIEW_ICONS: Record<CollectionView, string> = {
+	drawer: "M2 7v10M6 5v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1ZM22 7v10",
+	grid: "M3 3h7v7H3ZM14 3h7v7h-7ZM14 14h7v7h-7ZM3 14h7v7H3Z",
+	list: "M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13",
+};
+
+const VIEW_NAMES: Record<CollectionView, string> = { drawer: "Drawer", grid: "Grid", list: "List" };
+
+const byTitle = (a: CollectionItem, b: CollectionItem) => a.title.localeCompare(b.title);
+
+/** Mirrors the sorters in the element, so the page renders in the default sort without a jump. */
+const SORTERS: Record<CollectionSort["value"], (a: CollectionItem, b: CollectionItem) => number> = {
+	title: byTitle,
+	subtitle: (a, b) => (a.subtitle ?? "").localeCompare(b.subtitle ?? "") || byTitle(a, b),
+	"year-desc": (a, b) => (b.year ?? 0) - (a.year ?? 0) || byTitle(a, b),
+	"year-asc": (a, b) => (a.year ?? 0) - (b.year ?? 0) || byTitle(a, b),
+};
+
+const sortedItems = items.toSorted(SORTERS[sorts[0]?.value ?? "title"]);
+const tags = [...new Set(items.flatMap((item) => item.tags ?? []))].sort();
+const dialogId = `collection-${crypto.randomUUID()}`;
+
+/**
+ * @param total
+ * @returns The count shown above the items.
+ */
+const countLabel = (total: number) => `${total} ${total === 1 ? singular : plural}`;
+
+/**
+ * @param item
+ * @returns The images to page through in the lightbox, cover first.
+ */
+async function galleryOf(item: CollectionItem) {
+	const images = [{ src: item.image, label: coverLabel }, ...(item.gallery ?? [])];
+
+	return Promise.all(
+		images.map(async ({ src, label }) => {
+			const [full, thumb] = await Promise.all([
+				getImage(typeof src === "string" ? { src, inferSize: true } : { src }),
+				getImage({
+					src,
+					width: THUMB_SIZE,
+					height: THUMB_SIZE,
+					fit: "cover",
+				}),
+			]);
+			return { src: full.src, thumb: thumb.src, label };
+		}),
+	);
+}
+
+const galleries = await Promise.all(sortedItems.map(galleryOf));
+---
+
+<fylgja-collection
+	class:list={["block", className]}
+	data-view={views[0]}
+	data-storage-key={storageKey}
+	data-singular={singular}
+	data-plural={plural}
+>
+	<form aria-label="Sort and filter" class="collection-controls gap">
+		{
+			views.length > 1 && (
+				<div role="group" aria-label="View" class="input-group --merge collection-views">
+					{views.map((view, i) => (
+						<label class="btn" title={VIEW_NAMES[view]}>
+							<input
+								type="radio"
+								name="view"
+								value={view}
+								checked={i === 0}
+								aria-label={VIEW_NAMES[view]}
+							/>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="20"
+								height="20"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d={VIEW_ICONS[view]} />
+							</svg>
+						</label>
+					))}
+				</div>
+			)
+		}
+		<label>
+			<span class="sr-only">Sort by</span>
+			<select name="sort">
+				{sorts.map(({ value, label }) => <option value={value}>{label}</option>)}
+			</select>
+		</label>
+		{
+			tags.length > 1 && (
+				<label>
+					<span class="sr-only">{tagLabel}</span>
+					<select name="tag">
+						<option value="">{allTagsLabel}</option>
+						{tags.map((tag) => (
+							<option>{tag}</option>
+						))}
+					</select>
+				</label>
+			)
+		}
+	</form>
+	<p aria-live="polite" class="text-sm text-muted">{countLabel(items.length)}</p>
+	<ul
+		role="list"
+		class="collection-items auto-grid gap scroll-mask"
+		style={`--max-col-size: ${columnSize}`}
+	>
+		{
+			sortedItems.map((item, i) => (
+				<li
+					data-title={item.title}
+					data-subtitle={item.subtitle}
+					data-year={item.year}
+					data-tags={item.tags?.join("|")}
+				>
+					<button
+						type="button"
+						class="collection-cover"
+						aria-label={`View images of ${item.title}`}
+						data-gallery={JSON.stringify(galleries[i])}
+					>
+						<Image
+							src={item.image}
+							alt=""
+							width={COVER_SIZE}
+							height={COVER_SIZE}
+							class="w-full"
+							loading={i < EAGER_COVERS ? "eager" : "lazy"}
+						/>
+					</button>
+					<p class="text-sm">
+						<strong>{item.title}</strong>
+						{(item.subtitle || item.year) && (
+							<>
+								<br />
+								<span class="text-muted">
+									{[item.subtitle, item.year].filter(Boolean).join(", ")}
+								</span>
+							</>
+						)}
+						<span class="collection-tags text-muted">{item.tags?.join(", ")}</span>
+					</p>
+					{item.links && item.links.length > 0 && (
+						<ul role="list" class="collection-links inline-flex flex-wrap gap-sm">
+							{item.links.map(({ url, name, icon }) => (
+								<li>
+									<a
+										href={url}
+										target="_blank"
+										rel="noopener noreferrer"
+										title={name}
+										aria-label={`${item.title} on ${name}`}
+									>
+										{icon ? (
+											<svg width="20" height="20" fill="currentcolor" aria-hidden="true">
+												<use href={icon} />
+											</svg>
+										) : (
+											name
+										)}
+									</a>
+								</li>
+							))}
+						</ul>
+					)}
+				</li>
+			))
+		}
+	</ul>
+	<div class="collection-nav flex gap-sm">
+		<button type="button" data-step="-1" aria-label="Previous">
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				width="24"
+				height="24"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="m15 18-6-6 6-6"></path>
+			</svg>
+		</button>
+		<button type="button" data-step="1" aria-label="Next">
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				width="24"
+				height="24"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="m9 18 6-6-6-6"></path>
+			</svg>
+		</button>
+	</div>
+	<dialog
+		id={dialogId}
+		closedby="any"
+		aria-label="Images"
+		class="collection-gallery w-full h-full open:flex"
+		style={{
+			"--p": 0,
+			"--backdrop": "hsl(0 0% 0% / 85%)",
+			"--dialog-bg": "transparent",
+			"--dialog-shadow": "none",
+			"--dialog-translate-y": 0,
+		}}
+	>
+		<img src="data:," alt="" class="collection-gallery-image" />
+		<p class="text-sm"></p>
+		<div class="collection-gallery-thumbs flex gap-sm"></div>
+		<template>
+			<button type="button"><img src="data:," alt="" width="72" height="72" /></button>
+		</template>
+		<button
+			type="button"
+			command="close"
+			commandfor={dialogId}
+			class="collection-gallery-close"
+			aria-label="Close"
+		>
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				width="24"
+				height="24"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M18 6 6 18M6 6l12 12"></path>
+			</svg>
+		</button>
+	</dialog>
+</fylgja-collection>
+
+<script>
+	import "./Collection.element.js";
+</script>
+
+<style>
+	fylgja-collection:not(:defined) :is(form, .collection-nav) {
+		display: none;
+	}
+
+	.collection-items {
+		margin-block-start: var(--size-4);
+	}
+
+	.collection-controls {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		@media (width >= 640px) {
+			display: flex;
+			flex-wrap: wrap;
+		}
+	}
+
+	.collection-controls select {
+		width: 100%;
+	}
+
+	.collection-views {
+		--btn-px: var(--size-3);
+		--btn-py: var(--size-2);
+		--btn-stroke: color-mix(in oklab, var(--root-bg) 70%, var(--root-fg));
+		--btn-active-bg: var(--brand);
+		--btn-active-color: var(--on-brand);
+		grid-column: 1 / -1;
+		justify-self: start;
+		align-self: flex-end;
+	}
+
+	.collection-cover {
+		--btn-px: 0;
+		--btn-py: 0;
+		--btn-radius: 0;
+		--btn-border-width: 0;
+		--btn-bg: transparent;
+		--btn-hover-bg: transparent;
+		--outline-offset: -4px;
+		display: block;
+		width: 100%;
+		cursor: zoom-in;
+	}
+
+	.collection-gallery {
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--size-3);
+		padding: var(--size-4);
+		color: white;
+	}
+
+	.collection-gallery p {
+		margin: 0;
+		text-align: center;
+	}
+
+	.collection-gallery-image {
+		flex: 0 1 auto;
+		min-height: 0;
+		max-width: 100%;
+		object-fit: contain;
+	}
+
+	.collection-gallery-thumbs button {
+		--btn-px: 0;
+		--btn-py: 0;
+		--btn-border-width: 0;
+		--btn-bg: transparent;
+		--btn-hover-bg: transparent;
+		opacity: 0.6;
+
+		&[aria-current="true"] {
+			opacity: 1;
+			outline: 2px solid white;
+			outline-offset: 2px;
+		}
+	}
+
+	.collection-gallery-thumbs img {
+		display: block;
+		width: var(--size-16);
+		height: var(--size-16);
+		object-fit: cover;
+	}
+
+	.collection-gallery-close {
+		position: absolute;
+		inset-block-start: var(--size-3);
+		inset-inline-end: var(--size-3);
+		--btn-bg: hsl(0 0% 100% / 15%);
+		--btn-hover-bg: hsl(0 0% 100% / 30%);
+		--btn-color: white;
+	}
+
+	.collection-items img {
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	.collection-items p,
+	.collection-links {
+		margin-block: var(--size-2) 0;
+	}
+
+	.collection-links {
+		--list-flow: 0;
+		padding-inline-start: 0;
+
+		a {
+			display: block;
+			padding: var(--size-1);
+			transition: scale 0.2s var(--ease-3);
+
+			&:is(:hover, :focus-visible) {
+				scale: 1.2;
+			}
+		}
+
+		svg {
+			display: block;
+		}
+	}
+
+	[data-view="list"] .collection-items {
+		--list-flow: 0;
+		grid-template-columns: 1fr;
+		gap: 0;
+	}
+
+	[data-view="list"] .collection-items > li:not([hidden]) {
+		display: grid;
+		grid-template-columns: var(--size-16) 1fr;
+		align-items: center;
+		column-gap: var(--size-4);
+		padding-block: var(--size-2);
+		border-block-end: 1px solid oklch(from var(--root-fg) l c h / 10%);
+
+		@media (width >= 640px) {
+			grid-template-columns: var(--size-16) 1fr auto;
+		}
+	}
+
+	[data-view="list"] .collection-items > li > .collection-cover {
+		@media (width < 640px) {
+			grid-row: span 2;
+		}
+	}
+
+	[data-view="list"] .collection-items p,
+	[data-view="list"] .collection-links {
+		margin-block: 0;
+	}
+
+	.collection-tags {
+		display: none;
+		font-size: 0.875em;
+	}
+
+	[data-view="list"] .collection-tags {
+		display: block;
+	}
+
+	[data-view="list"] .collection-links {
+		grid-column: 2;
+
+		@media (width >= 640px) {
+			grid-column: 3;
+		}
+	}
+
+	fylgja-collection:not([data-view="drawer"]) .collection-nav {
+		display: none;
+	}
+
+	.collection-nav {
+		justify-content: center;
+		margin-block-start: var(--size-4);
+	}
+
+	[data-view="drawer"] .collection-items {
+		--collection-size: min(var(--max-col-size), 70vw);
+		--overlap: 0px;
+		--drawer-gap: var(--size-4);
+		--mask-size: var(--size-16);
+		position: relative;
+		display: flex;
+		gap: var(--drawer-gap);
+		padding-block: var(--size-4);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	/* Spacers instead of padding, as Firefox cuts the end padding short next to negative margins. */
+	[data-view="drawer"] .collection-items::before,
+	[data-view="drawer"] .collection-items::after {
+		content: "";
+		flex: 0 0 calc(50% - var(--collection-size) / 2 + var(--overlap) / 2 - var(--drawer-gap));
+	}
+
+	[data-view="drawer"] .collection-items > li {
+		flex: 0 0 var(--collection-size);
+		margin-inline: calc(var(--overlap) / -2);
+		scroll-snap-align: center;
+		text-align: center;
+	}
+
+	[data-view="drawer"] .collection-items .collection-links {
+		justify-content: center;
+	}
+
+	/* Scroll snap measures transformed boxes, so the tilt goes on the image and not the snapped li. */
+	@supports (animation-timeline: view()) {
+		[data-view="drawer"] .collection-items {
+			--overlap: calc(var(--collection-size) * 0.6);
+			--spread: calc(var(--collection-size) * 0.32);
+			--drawer-gap: 0px;
+			perspective: 70rem;
+		}
+
+		[data-view="drawer"] .collection-items > li {
+			transform-style: preserve-3d;
+			animation: drawer-stack linear both;
+		}
+
+		[data-view="drawer"] .collection-items > li > .collection-cover {
+			animation: drawer-tilt linear both;
+		}
+
+		[data-view="drawer"] .collection-items > li > :not(.collection-cover) {
+			animation: drawer-label linear both;
+		}
+	}
+
+	/* A query of its own, as minifiers fold a timeline next to the shorthand and drop the animation. */
+	@supports (animation-timeline: scroll()) {
+		[data-view="drawer"] .collection-items > li,
+		[data-view="drawer"] .collection-items > li > .collection-cover,
+		[data-view="drawer"] .collection-items > li > :not(.collection-cover) {
+			animation-timeline: view(inline);
+		}
+	}
+
+	@keyframes drawer-stack {
+		0%,
+		100% {
+			z-index: 1;
+		}
+
+		50% {
+			z-index: 100;
+		}
+	}
+
+	@keyframes drawer-tilt {
+		0%,
+		41% {
+			transform: translateX(var(--spread)) rotateY(-62deg) scale(0.85);
+		}
+
+		50% {
+			transform: none;
+		}
+
+		59%,
+		100% {
+			transform: translateX(calc(var(--spread) * -1)) rotateY(62deg) scale(0.85);
+		}
+	}
+
+	@keyframes drawer-label {
+		0%,
+		46%,
+		54%,
+		100% {
+			visibility: hidden;
+			opacity: 0;
+		}
+
+		50% {
+			visibility: visible;
+			opacity: 1;
+		}
+	}
+</style>
