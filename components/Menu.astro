@@ -1,0 +1,119 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export interface MenuItem {
+	label: string;
+	/** Renders a link. Without it the item is a button. */
+	href?: string;
+	/** Opens the link in a new tab. */
+	external?: boolean;
+	/** SVG markup, shown before the label. */
+	icon?: string;
+	/** Closes the menu when the button is picked. Links close it by navigating. */
+	close?: boolean;
+	/** Extra attributes on the link or button, such as `data-*` hooks for a script. */
+	attrs?: Record<string, string | boolean | undefined>;
+}
+
+interface Props {
+	/** The trigger text, or its accessible name when the `trigger` slot holds an icon. */
+	label: string;
+	items?: (MenuItem | "separator")[];
+	/** A `position-area` value, such as `block-end span-inline-start`. */
+	position?: string;
+	id?: string;
+	class?: string;
+	style?: HTMLAttributes<"button">["style"];
+}
+
+const {
+	label,
+	items = [],
+	position,
+	id = `menu-${crypto.randomUUID()}`,
+	class: className,
+	style,
+} = Astro.props;
+
+const hasTrigger = Astro.slots.has("trigger");
+const menuStyle = [
+	"--btn-stroke: transparent",
+	"--popover-padding: 0.25rem",
+	"--popover-offset: 0.25rem 0",
+	"--size-x: 12rem",
+	position && `--popover-position: ${position}`,
+]
+	.filter(Boolean)
+	.join("; ");
+
+/**
+ * @param item
+ * @returns The attributes that make the item a link or a button.
+ */
+const itemAttrs = (item: MenuItem) => {
+	if (item.href) {
+		const external = item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+		return { href: item.href, ...external, ...item.attrs };
+	}
+
+	const close = item.close === false ? {} : { popovertarget: id, popovertargetaction: "hide" };
+	return { type: "button", ...close, ...item.attrs };
+};
+---
+
+<button
+	type="button"
+	popovertarget={id}
+	aria-label={hasTrigger ? label : undefined}
+	title={hasTrigger ? label : undefined}
+	class={className}
+	style={style}
+>
+	{
+		hasTrigger ? (
+			<slot name="trigger" />
+		) : (
+			<>
+				<span>{label}</span>
+				<svg
+					viewBox="0 0 24 24"
+					width="20"
+					height="20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="toggle-rotate transition"
+				>
+					<path d="m6 9 6 6 6-6" />
+				</svg>
+			</>
+		)
+	}
+</button>
+<menu id={id} popover role="list" style={menuStyle}>
+	{
+		items.map((item) => {
+			if (item === "separator") {
+				return (
+					<li>
+						<hr style="--my: 0.25rem; border-block-end-width: 1px; border-color: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg))" />
+					</li>
+				);
+			}
+
+			const Tag = item.href ? "a" : "button";
+			return (
+				<li>
+					<Tag class:list={[item.href && "btn", "w-full align"]} style="--align: center start" {...itemAttrs(item)}>
+						{item.icon && <Fragment set:html={item.icon} />}
+						<span data-menu-label>{item.label}</span>
+					</Tag>
+				</li>
+			);
+		})
+	}
+	<slot />
+</menu>

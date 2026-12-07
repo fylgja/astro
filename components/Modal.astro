@@ -1,0 +1,73 @@
+---
+interface Props {
+	/** The heading of the dialog, also its accessible name. */
+	title: string;
+	/** The trigger text, defaults to the title. `false` leaves the trigger out, open it by `id`. */
+	label?: string | false;
+	/** `any` also closes on a click outside, `closerequest` only on Escape and the close button. */
+	closedby?: "any" | "closerequest";
+	closeLabel?: string;
+	id?: string;
+	class?: string;
+	style?: string;
+}
+
+const {
+	title,
+	label = title,
+	closedby = "any",
+	closeLabel = "Close",
+	id = `modal-${crypto.randomUUID()}`,
+	class: className,
+	style,
+} = Astro.props;
+
+const titleId = `${id}-title`;
+const hasTrigger = Astro.slots.has("trigger");
+---
+
+{
+	(label !== false || hasTrigger) && (
+		<button
+			type="button"
+			commandfor={id}
+			command="show-modal"
+			aria-label={hasTrigger && label ? label : undefined}
+		>
+			{hasTrigger ? <slot name="trigger" /> : label}
+		</button>
+	)
+}
+
+<dialog
+	id={id}
+	closedby={closedby}
+	aria-labelledby={titleId}
+	class={className}
+	style={style}
+>
+	<div class="flex align gap flow-none">
+		<h2 id={titleId}>{title}</h2>
+		<button type="button" commandfor={id} command="close" aria-label={closeLabel}>
+			<svg
+				viewBox="0 0 24 24"
+				width="24"
+				height="24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M6 6 18 18M18 6 6 18" />
+			</svg>
+		</button>
+	</div>
+	<slot />
+</dialog>
+
+
+<script>
+	import "./invokers.js";
+</script>

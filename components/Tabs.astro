@@ -1,0 +1,118 @@
+---
+export interface TabItem {
+	label: string;
+	/** The name of the slot that holds the panel. Defaults to the label in kebab case. */
+	slot?: string;
+	/** The panel as HTML, used instead of the slot. */
+	content?: string;
+}
+
+interface Props {
+	items: TabItem[];
+	/** The accessible name of the tab list. */
+	label: string;
+	/** The index of the tab that starts selected. */
+	selected?: number;
+	vertical?: boolean;
+	class?: string;
+}
+
+const { items, label, selected = 0, vertical = false, class: className } = Astro.props;
+
+const uid = crypto.randomUUID().slice(0, 8);
+
+/**
+ * @param text
+ * @returns The text in kebab case, as a slot name.
+ */
+const toSlot = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+
+const tabs = await Promise.all(
+	items.map(async (item, index) => ({
+		label: item.label,
+		tabId: `tab-${uid}-${index}`,
+		panelId: `tabpanel-${uid}-${index}`,
+		selected: index === selected,
+		content: item.content ?? (await Astro.slots.render(item.slot ?? toSlot(item.label))),
+	})),
+);
+---
+
+<fylgja-tabs class:list={[vertical ? "flex gap" : "block", className]}>
+	<div
+		role="tablist"
+		aria-label={label}
+		aria-orientation={vertical ? "vertical" : undefined}
+		class:list={["tabs", vertical ? "flex-col flex-none" : "flex gap-sm scroll-x scroll-mask"]}
+	>
+		{
+			tabs.map((tab) => (
+				<button
+					type="button"
+					role="tab"
+					id={tab.tabId}
+					aria-controls={tab.panelId}
+					aria-selected={String(tab.selected)}
+					tabindex={tab.selected ? undefined : "-1"}
+					class={vertical ? undefined : "flex-none"}
+				>
+					{tab.label}
+				</button>
+			))
+		}
+	</div>
+	{
+		tabs.map((tab) => (
+			<div
+				role="tabpanel"
+				id={tab.panelId}
+				aria-labelledby={tab.tabId}
+				tabindex="0"
+				hidden={!tab.selected}
+				set:html={tab.content}
+			/>
+		))
+	}
+</fylgja-tabs>
+
+<script>
+	import "./Tabs.element.js";
+</script>
+
+<style>
+	.tabs {
+		--tabs-line: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg));
+		box-shadow: inset 0 -1px 0 var(--tabs-line);
+
+		[role="tab"] {
+			--btn-radius: 0.5rem 0.5rem 0 0;
+			--btn-border-width: 0 0 2px;
+			--btn-stroke: transparent;
+			--outline-offset: -2px;
+		}
+
+		[aria-selected="true"] {
+			--btn-stroke: var(--brand);
+			--btn-active-bg: transparent;
+		}
+
+		&[aria-orientation="vertical"] {
+			box-shadow: none;
+			border-inline-end: 1px solid var(--tabs-line);
+
+			[role="tab"] {
+				--btn-radius: 0;
+				--btn-border-width: 0;
+				justify-content: start;
+				margin-inline-end: -1px;
+				border-inline-end-width: 2px;
+				border-start-start-radius: 0.5rem;
+				border-end-start-radius: 0.5rem;
+			}
+		}
+	}
+</style>

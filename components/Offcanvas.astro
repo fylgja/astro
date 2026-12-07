@@ -1,0 +1,99 @@
+---
+interface Props {
+	/** The heading of the panel, also its accessible name. */
+	title: string;
+	/** The trigger text, defaults to the title. `false` leaves the trigger out, open it by `id`. */
+	label?: string | false;
+	/** The edge the panel slides in from. */
+	side?: "end" | "start";
+	/** `any` also closes on a click outside, `closerequest` only on Escape and the close button. */
+	closedby?: "any" | "closerequest";
+	closeLabel?: string;
+	id?: string;
+	class?: string;
+	style?: string;
+}
+
+const {
+	title,
+	label = title,
+	side = "end",
+	closedby = "any",
+	closeLabel = "Close",
+	id = `offcanvas-${crypto.randomUUID()}`,
+	class: className,
+	style,
+} = Astro.props;
+
+const titleId = `${id}-title`;
+const hasTrigger = Astro.slots.has("trigger");
+---
+
+{
+	(label !== false || hasTrigger) && (
+		<button
+			type="button"
+			commandfor={id}
+			command="show-modal"
+			aria-label={hasTrigger && label ? label : undefined}
+		>
+			{hasTrigger ? <slot name="trigger" /> : label}
+		</button>
+	)
+}
+
+<dialog
+	id={id}
+	closedby={closedby}
+	aria-labelledby={titleId}
+	class:list={["offcanvas open:flex flex-col clip", side === "start" && "--start", className]}
+	style={["--p: 0", style].filter(Boolean).join("; ")}
+>
+	<div class="flex align gap flow-none" style="--py: var(--size-6); --px: var(--size-6)">
+		<h2 id={titleId}>{title}</h2>
+		<button type="button" commandfor={id} command="close" aria-label={closeLabel}>
+			<svg
+				viewBox="0 0 24 24"
+				width="24"
+				height="24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M6 6 18 18M18 6 6 18" />
+			</svg>
+		</button>
+	</div>
+	<div class="flex-auto scroll-y scroll-mask" style="--py: var(--size-2) var(--size-6); --px: var(--size-6)">
+		<slot />
+	</div>
+</dialog>
+
+<style>
+	:where(dialog).offcanvas {
+		--ty: 0;
+		--tx: 100%;
+		--screen-y: 0;
+		--mx: auto 0;
+		block-size: 100%;
+		inline-size: min(100%, 25rem);
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+
+		&.--start {
+			--tx: -100%;
+			--mx: 0 auto;
+			border-start-start-radius: 0;
+			border-end-start-radius: 0;
+			border-start-end-radius: 1rem;
+			border-end-end-radius: 1rem;
+		}
+	}
+</style>
+
+<script>
+	import "./invokers.js";
+</script>
