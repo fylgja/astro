@@ -1,0 +1,241 @@
+---
+interface Props {
+	/** `select` offers every theme, `button` flips between light and dark with a sun and moon icon. */
+	variant?: "select" | "button";
+	/** The themes besides `auto`, as value and label. Only for the `select` variant. */
+	themes?: Record<string, string>;
+	autoLabel?: string;
+	label?: string;
+	/** Keep this the same as `themeStorageKey` on Head, which restores the theme before the first paint. */
+	storageKey?: string;
+	class?: string;
+}
+
+const {
+	variant = "select",
+	themes = { light: "Light", dark: "Dark" },
+	autoLabel = "Auto",
+	label = variant === "button" ? "Dark mode" : "Color scheme",
+	storageKey = "fylgja-theme",
+	class: className,
+} = Astro.props;
+
+const stroke = {
+	fill: "none",
+	stroke: "currentColor",
+	"stroke-width": "2",
+	"stroke-linecap": "round",
+	"stroke-linejoin": "round",
+};
+const maskId = `theme-moon-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<fylgja-theme-toggle data-storage-key={storageKey}>
+	{
+		variant === "button" ? (
+			<button
+				type="button"
+				aria-label={label}
+				title={label}
+				aria-pressed="false"
+				class:list={["theme-button", className]}
+				style="--btn-stroke: transparent"
+			>
+				<svg class="sun-and-moon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+					<mask class="moon" id={maskId}>
+						<rect x="0" y="0" width="100%" height="100%" fill="white" />
+						<circle cx="24" cy="10" r="6" fill="black" />
+					</mask>
+					<circle class="sun" cx="12" cy="12" r="6" mask={`url(#${maskId})`} fill="currentColor" />
+					<g class="sun-beams" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+						<path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+					</g>
+				</svg>
+			</button>
+		) : (
+			<label class:list={["stack inline-grid", className]}>
+				<span class="sr-only">{label}</span>
+				<svg
+					class="align-self"
+					style="--align-self: center start; --mx: 0.8rem 0"
+					viewBox="0 0 24 24"
+					width="20"
+					height="20"
+					aria-hidden="true"
+					{...stroke}
+				>
+					<g data-theme-icon="auto">
+						<circle cx="12" cy="12" r="9" />
+						<path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+					</g>
+					<g data-theme-icon="light">
+						<circle cx="12" cy="12" r="4" />
+						<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+					</g>
+					<g data-theme-icon="dark">
+						<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+					</g>
+				</svg>
+				<select style="--form-px: calc(1.6rem + 20px) 0; --form-bg: transparent">
+					<option value="auto">{autoLabel}</option>
+					{Object.entries(themes).map(([value, name]) => <option value={value}>{name}</option>)}
+				</select>
+			</label>
+		)
+	}
+</fylgja-theme-toggle>
+
+<script>
+	const CHANGE = "fylgja:theme-change";
+	const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+
+	/**
+	 * @returns The theme on the root, `auto` while it follows the system.
+	 */
+	const currentTheme = () => document.documentElement.dataset.theme ?? "auto";
+
+	/**
+	 * Writes the chosen theme to `data-theme` on the root and remembers it.
+	 * Every toggle on the page follows the change, so a header and a footer toggle stay in sync.
+	 */
+	class FylgjaThemeToggle extends HTMLElement {
+		control!: HTMLSelectElement | HTMLButtonElement;
+
+		sync = () => {
+			if (this.control instanceof HTMLSelectElement) {
+				this.control.value = currentTheme();
+				return;
+			}
+
+			const theme = currentTheme();
+			const dark = theme === "dark" || (theme === "auto" && darkScheme.matches);
+			this.control.setAttribute("aria-pressed", String(dark));
+		};
+
+		// A change of the system scheme drops the choice, so the page follows the system again.
+		followSystem = () => {
+			localStorage.removeItem(this.dataset.storageKey!);
+			this.apply("auto", false);
+		};
+
+		connectedCallback() {
+			this.control = this.querySelector("select, button")!;
+			this.sync();
+
+			if (this.control instanceof HTMLSelectElement) {
+				const select = this.control;
+				select.addEventListener("change", () => this.apply(select.value));
+			} else {
+				this.control.addEventListener("click", () => {
+					this.apply(this.control.getAttribute("aria-pressed") === "true" ? "light" : "dark");
+				});
+				darkScheme.addEventListener("change", this.followSystem);
+			}
+
+			document.addEventListener(CHANGE, this.sync);
+		}
+
+		disconnectedCallback() {
+			darkScheme.removeEventListener("change", this.followSystem);
+			document.removeEventListener(CHANGE, this.sync);
+		}
+
+		/**
+		 * @param theme
+		 * @param remember Whether to store the theme for the next visit.
+		 */
+		apply(theme: string, remember = true) {
+			document.documentElement.dataset.theme = theme;
+			if (remember) localStorage.setItem(this.dataset.storageKey!, theme);
+			document.dispatchEvent(new Event(CHANGE));
+		}
+	}
+
+	if (!customElements.get("fylgja-theme-toggle")) {
+		customElements.define("fylgja-theme-toggle", FylgjaThemeToggle);
+	}
+</script>
+
+<style>
+	/* No utility can read the theme off the root, so the icons and the color scheme follow it here. */
+	:global(:root[data-theme="light"]) {
+		color-scheme: light;
+	}
+
+	:global(:root[data-theme="dark"]) {
+		color-scheme: dark;
+	}
+
+	[data-theme-icon] {
+		display: none;
+	}
+
+	:global(:root:not([data-theme="light"], [data-theme="dark"])) [data-theme-icon="auto"],
+	:global(:root[data-theme="light"]) [data-theme-icon="light"],
+	:global(:root[data-theme="dark"]) [data-theme-icon="dark"] {
+		display: initial;
+	}
+
+	.sun-and-moon > * {
+		transform-origin: center;
+	}
+
+	.theme-button:is(:hover, :focus-visible) {
+		& .sun-beams {
+			transform: rotate(20deg);
+		}
+
+		& .moon > circle {
+			cx: 20px;
+		}
+	}
+
+	[aria-pressed="true"] .sun-and-moon {
+		& > .sun {
+			transform: scale(1.75);
+		}
+
+		& > .sun-beams {
+			opacity: 0;
+		}
+
+		& > .moon > circle {
+			cx: 17px;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.sun-and-moon {
+			& > .sun {
+				transition: transform 0.5s var(--ease-elastic-in-out-3, ease);
+			}
+
+			& > .sun-beams {
+				transition:
+					transform 0.5s var(--ease-elastic-in-out-4, ease),
+					opacity 0.5s var(--ease-3, ease);
+			}
+
+			& .moon > circle {
+				transition: cx 0.25s var(--ease-out-5, ease-out);
+			}
+		}
+
+		[aria-pressed="true"] .sun-and-moon {
+			& > .sun {
+				transition-duration: 0.25s;
+				transition-timing-function: var(--ease-3, ease);
+			}
+
+			& > .sun-beams {
+				transform: rotate(-25deg);
+				transition-duration: 0.15s;
+			}
+
+			& .moon > circle {
+				transition-delay: 0.25s;
+				transition-duration: 0.5s;
+			}
+		}
+	}
+</style>

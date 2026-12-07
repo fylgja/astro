@@ -1,0 +1,65 @@
+---
+import Schema from "./Schema.astro";
+
+export interface AccordionItem {
+	summary: string;
+	/** HTML, so an answer can hold links and lists. */
+	content: string;
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	/** Opening one item closes the others. */
+	exclusive?: boolean;
+	/** Also renders the items as FAQPage structured data, the summary being the question. */
+	schema?: boolean;
+	class?: string;
+}
+
+const { items, exclusive = true, schema = false, class: className } = Astro.props;
+
+const name = exclusive ? `accordion-${crypto.randomUUID()}` : undefined;
+
+const data = {
+	"@context": "https://schema.org",
+	"@type": "FAQPage",
+	mainEntity: items.map(({ summary, content }) => ({
+		"@type": "Question",
+		name: summary,
+		acceptedAnswer: { "@type": "Answer", text: content },
+	})),
+};
+---
+
+<div
+	class:list={["divide-y", className]}
+	style="border-color: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg))"
+>
+	{
+		items.map((item) => (
+			<details name={name} open={item.open} class="flow-none">
+				<summary class="list-none flex align" style="--py: 0.75rem">
+					<span>{item.summary}</span>
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="toggle-rotate transition flex-none"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<div class="flow" style="--py: 0 0.75rem" set:html={item.content} />
+			</details>
+		))
+	}
+</div>
+{schema && items.length > 0 && <Schema data={data} />}
+

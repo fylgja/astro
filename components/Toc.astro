@@ -1,0 +1,79 @@
+---
+import type { MarkdownHeading } from "astro";
+
+import TocList from "./TocList.astro";
+
+export interface TocEntry extends MarkdownHeading {
+	children: TocEntry[];
+}
+
+interface Props {
+	/** The `headings` from `render()`, or from `getHeadings()` on a Markdown import. */
+	headings: MarkdownHeading[];
+	minDepth?: number;
+	maxDepth?: number;
+	label?: string;
+	/** Folds the list into a details element, for small screens. */
+	collapsible?: boolean;
+	class?: string;
+}
+
+const {
+	headings,
+	minDepth = 2,
+	maxDepth = 3,
+	label = "On this page",
+	collapsible = false,
+	class: className,
+} = Astro.props;
+
+const entries: TocEntry[] = [];
+const parents: TocEntry[] = [];
+
+for (const heading of headings) {
+	if (heading.depth < minDepth || heading.depth > maxDepth) continue;
+
+	const entry = { ...heading, children: [] };
+	while (parents.length && parents.at(-1)!.depth >= heading.depth) parents.pop();
+
+	(parents.at(-1)?.children ?? entries).push(entry);
+	parents.push(entry);
+}
+---
+
+{
+	entries.length > 0 && (
+		<nav aria-label={label} class:list={["toc", className]}>
+			{collapsible ? (
+				<details>
+					<summary class="font-bold">{label}</summary>
+					<TocList entries={entries} />
+				</details>
+			) : (
+				<>
+					<p class="font-bold">{label}</p>
+					<TocList entries={entries} />
+				</>
+			)}
+		</nav>
+	)
+}
+
+<script>
+	// A collapsed table of contents is in the way once a link in it was followed.
+	document.addEventListener("click", (event) => {
+		if (!(event.target instanceof Element)) return;
+		const link = event.target.closest(".toc details a");
+		link?.closest("details")?.removeAttribute("open");
+	});
+</script>
+
+<style>
+	.toc {
+		scroll-target-group: auto;
+
+		& :global(a:target-current) {
+			color: var(--link-color, var(--brand));
+		}
+	}
+</style>

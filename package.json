@@ -82,6 +82,7 @@
 	},
 	"peerDependencies": {
 		"@fylgja/base": "*",
+		"@fylgja/breadcrumbs": "*",
 		"@fylgja/input-group": "*",
 		"@fylgja/tokens": "*",
 		"@fylgja/utilities": "*",
@@ -90,6 +91,9 @@
 	},
 	"peerDependenciesMeta": {
 		"@fylgja/base": {
+			"optional": true
+		},
+		"@fylgja/breadcrumbs": {
 			"optional": true
 		},
 		"@fylgja/input-group": {

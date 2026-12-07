@@ -1,0 +1,21 @@
+---
+import type { TocEntry } from "./Toc.astro";
+
+interface Props {
+	entries: TocEntry[];
+	nested?: boolean;
+}
+
+const { entries, nested = false } = Astro.props;
+---
+
+<ul style={nested ? "--px: 1rem 0" : undefined}>
+	{
+		entries.map((entry) => (
+			<li>
+				<a href={`#${entry.slug}`}>{entry.text}</a>
+				{entry.children.length > 0 && <Astro.self entries={entry.children} nested />}
+			</li>
+		))
+	}
+</ul>

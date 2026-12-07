@@ -1,0 +1,118 @@
+---
+import type { Page } from "astro";
+
+interface Props {
+	page: Page;
+	/** Builds the URL of a page, for routes that do not follow the `[...page]` pattern. */
+	href?: (page: number) => string;
+	/** How many pages to show on each side of the current one. */
+	siblings?: number;
+	label?: string;
+	prevLabel?: string;
+	nextLabel?: string;
+	class?: string;
+}
+
+const {
+	page,
+	href,
+	siblings = 1,
+	label = "Pagination",
+	prevLabel = "Previous page",
+	nextLabel = "Next page",
+	class: className,
+} = Astro.props;
+
+const { currentPage, lastPage, url } = page;
+
+/**
+ * @param path A page URL.
+ * @param number The page number it ends in.
+ * @returns The URL without the page number, the same for every page.
+ */
+const stripPage = (path: string, number: number) =>
+	path.replace(/\/$/, "").replace(new RegExp(`/${number}$`), "");
+
+const trailing = url.current.endsWith("/") ? "/" : "";
+const firstUrl = currentPage === 1 ? url.current : url.first!;
+const base =
+	currentPage > 1 ? stripPage(url.current, currentPage) : url.next ? stripPage(url.next, 2) : "";
+
+/**
+ * @param number
+ * @returns The URL of that page.
+ */
+const pageUrl = href ?? ((number: number) => (number === 1 ? firstUrl : `${base}/${number}${trailing}`));
+
+const start = Math.max(2, currentPage - siblings);
+const end = Math.min(lastPage - 1, currentPage + siblings);
+const pages: (number | "gap")[] = [1];
+
+if (start > 2) pages.push("gap");
+for (let number = start; number <= end; number++) pages.push(number);
+if (end < lastPage - 1) pages.push("gap");
+if (lastPage > 1) pages.push(lastPage);
+
+const arrow = {
+	viewBox: "0 0 24 24",
+	width: "20",
+	height: "20",
+	fill: "none",
+	stroke: "currentColor",
+	"stroke-width": "2",
+	"stroke-linecap": "round",
+	"stroke-linejoin": "round",
+	"aria-hidden": "true",
+};
+---
+
+{
+	lastPage > 1 && (
+		<nav
+			aria-label={label}
+			class:list={["flex-wrap gap-sm align", className]}
+			style="--align: center start; --btn-radius: 2em; --btn-active-stroke: var(--brand); --btn-active-bg: var(--brand); --btn-active-color: var(--on-brand)"
+		>
+			<a
+				href={url.prev}
+				rel={url.prev && "prev"}
+				aria-label={prevLabel}
+				aria-disabled={url.prev ? undefined : "true"}
+				class="btn"
+			>
+				<svg {...arrow}>
+					<path d="m15 18-6-6 6-6" />
+				</svg>
+			</a>
+			<ol class="flex-wrap gap-sm align" style="--align: center start">
+				{pages.map((number) =>
+					number === "gap" ? (
+						<li aria-hidden="true">…</li>
+					) : (
+						<li>
+							<a
+								href={pageUrl(number)}
+								aria-current={number === currentPage ? "page" : undefined}
+								class="btn"
+							>
+								{number}
+							</a>
+						</li>
+					),
+				)}
+			</ol>
+			<a
+				href={url.next}
+				rel={url.next && "next"}
+				aria-label={nextLabel}
+				aria-disabled={url.next ? undefined : "true"}
+				class="btn"
+			>
+				<svg {...arrow}>
+					<path d="m9 18 6-6-6-6" />
+				</svg>
+			</a>
+		</nav>
+	)
+}
+

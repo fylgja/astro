@@ -1,0 +1,120 @@
+---
+import { trailingSlash } from "astro:config/client";
+
+import Schema from "./Schema.astro";
+
+export interface Crumb {
+	label: string;
+	href: string;
+}
+
+interface Props {
+	/** Built from the URL when left out, one crumb per path segment. */
+	items?: Crumb[];
+	homeLabel?: string;
+	label?: string;
+	/** Also renders the crumbs as BreadcrumbList structured data. */
+	schema?: boolean;
+	/** On small screens, shows a link back to the parent page instead of the whole trail. */
+	back?: boolean;
+	/** The accessible name of the back link, `{label}` is the parent page. */
+	backLabel?: string;
+	class?: string;
+	style?: string;
+}
+
+const {
+	items,
+	homeLabel = "Home",
+	label = "Breadcrumb",
+	schema = false,
+	back = true,
+	backLabel = "Go back to {label}",
+	class: className,
+	style,
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const segments = Astro.url.pathname
+	.slice(base.length)
+	.split("/")
+	.filter((segment) => segment && !segment.endsWith(".html"));
+
+/**
+ * @param path The path after the base, without slashes around it.
+ * @returns The path with the base and the trailing slash the project is configured for.
+ */
+const toHref = (path: string) => {
+	const href = `${base}/${path}`;
+	return trailingSlash === "never" || !path ? href : `${href}/`;
+};
+
+/**
+ * @param segment A path segment, like `getting-started`.
+ * @returns The segment as a label, like `Getting started`.
+ */
+const toLabel = (segment: string) => {
+	const words = decodeURIComponent(segment).replace(/[-_]+/g, " ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const crumbs = items ?? [
+	{ label: homeLabel, href: toHref("") },
+	...segments.map((segment, index) => ({
+		label: toLabel(segment),
+		href: toHref(segments.slice(0, index + 1).join("/")),
+	})),
+];
+
+const parent = crumbs.at(-2);
+const site = Astro.site ?? Astro.url;
+const data = {
+	"@context": "https://schema.org",
+	"@type": "BreadcrumbList",
+	itemListElement: crumbs.map((crumb, index) => ({
+		"@type": "ListItem",
+		position: index + 1,
+		name: crumb.label,
+		item: new URL(crumb.href, site).href,
+	})),
+};
+---
+
+{
+	crumbs.length > 1 && (
+		<nav aria-label={label} class={className} style={style}>
+			{back && parent && (
+				<a
+					href={parent.href}
+					aria-label={backLabel.replace("{label}", parent.label)}
+					class="inline-flex align gap-sm md:hidden"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m12 19-7-7 7-7M19 12H5" />
+					</svg>
+					<span>{parent.label}</span>
+				</a>
+			)}
+			<ol class:list={["breadcrumbs", back && parent && "hidden md:flex"]}>
+				{crumbs.map((crumb, index) => (
+					<li>
+						<a href={crumb.href} aria-current={index === crumbs.length - 1 ? "page" : undefined}>
+							{crumb.label}
+						</a>
+					</li>
+				))}
+			</ol>
+		</nav>
+	)
+}
+{schema && crumbs.length > 1 && <Schema data={data} />}
