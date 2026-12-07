@@ -111,7 +111,7 @@ export default defineConfig({
 
 ```astro
 ---
-import { Head, Schema, ShareBluesky, ShareButton, SkipLink, Speculation } from "@fylgja/astro/components";
+import { Accordion, Menu, Modal, Offcanvas, Share, Tabs, ThemeToggle } from "@fylgja/astro/components";
 ---
 ```
 
@@ -120,6 +120,69 @@ Or import one directly, if you prefer.
 ```astro
 import SkipLink from "@fylgja/astro/components/SkipLink.astro";
 ```
+
+The components use the markup of
+[Fylgja UI](https://fylgja.dev/ui/), so they are styled by `@fylgja/base` and `@fylgja/utilities`,
+which `autoInclude` loads when they are installed.
+
+Menu and the share menu open through `popovertarget`, so they work in every browser with the
+Popover API, Safari 17 and up. Modal and Offcanvas open through
+[invoker commands](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API). In a
+browser without them a small script calls `showModal()` and `close()` instead, and closes a
+`closedby="any"` dialog on a click on its backdrop where the browser does not do that itself.
+Browsers with invoker commands skip the script.
+
+### Accordion
+
+A list of details elements, where opening one closes the others.
+
+```astro
+<Accordion
+	schema
+	items={[
+		{ summary: "Does it need JavaScript?", content: "<p>No.</p>", open: true },
+		{ summary: "Is it accessible?", content: "Yes, it is a native element." },
+	]}
+/>
+```
+
+| Prop        | Default  | Does                                                              |
+| ----------- | -------- | ----------------------------------------------------------------- |
+| `items`     | required | `{ summary, content, open }`, where `content` is HTML.            |
+| `exclusive` | `true`   | Opening one item closes the others.                               |
+| `schema`    | `false`  | Also renders FAQPage structured data, for a FAQ.                  |
+| `class`     |          | Class on the wrapper.                                             |
+
+Styled with `@fylgja/utilities`, the same markup as the
+[Fylgja UI accordion](https://fylgja.dev/ui/data-display/accordion/).
+
+### Breadcrumbs
+
+The trail to the current page, built from the URL when no `items` are given. Each path segment
+becomes a crumb, `getting-started` is shown as `Getting started`.
+
+```astro
+<Breadcrumbs schema />
+<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Blog", href: "/blog/" }, { label: title, href: Astro.url.pathname }]} />
+```
+
+| Prop        | Default        | Does                                                  |
+| ----------- | -------------- | ----------------------------------------------------- |
+| `items`     | From the URL   | `{ label, href }`, the last one is the current page.  |
+| `homeLabel` | `"Home"`       | The first crumb, when built from the URL.             |
+| `label`     | `"Breadcrumb"` | The label of the `nav`.                               |
+| `schema`    | `false`        | Also renders BreadcrumbList structured data.          |
+| `back`      | `true`         | A link back to the parent page on small screens.      |
+| `backLabel` | `"Go back to {label}"` | The accessible name of the back link.         |
+| `class`     |                | Class on the `nav`.                                   |
+| `style`     |                | Inline styles on the `nav`.                           |
+
+Nothing renders on the home page, a trail of one says nothing. Below the `md` breakpoint the
+trail makes room for an arrow back to the parent page. That switch uses the display utilities, so
+keep `@fylgja/utilities` after `@fylgja/breadcrumbs` in `autoInclude`. The links follow the `base` and
+`trailingSlash` of the Astro config. The markup is the one
+[`@fylgja/breadcrumbs`](https://fylgja.dev/library/components/breadcrumbs/) styles, add it to
+`autoInclude` for the separators.
 
 ### Collection
 
@@ -188,6 +251,118 @@ Renders the whole `<head>`, covering the meta tags a page needs. Documented unde
 <Head title="A page" siteName="My site" description="Something about it" />
 ```
 
+### Menu
+
+A dropdown of links and actions opened from a button, the
+[Fylgja UI menu](https://fylgja.dev/ui/overlays/menu/). `popovertarget` opens and closes it, and
+`@fylgja/base` 2.2.0 or newer anchors it under the trigger. With an older base it opens in the
+middle of the screen.
+
+```astro
+<Menu
+	label="File options"
+	items={[
+		{ label: "View details", href: "/details/" },
+		{ label: "Docs", href: "https://example.com/", external: true },
+		"separator",
+		{ label: "Delete", attrs: { "data-action": "delete" } },
+	]}
+/>
+```
+
+| Prop       | Default   | Does                                                                |
+| ---------- | --------- | ------------------------------------------------------------------- |
+| `label`    | required  | The trigger text, or its accessible name when the `trigger` slot is used. |
+| `items`    | `[]`      | The items, see below, or `"separator"` for a divider.               |
+| `position` |           | A `position-area` value, like `block-end span-inline-start`.        |
+| `id`       | generated | The id of the menu.                                                 |
+| `class`    |           | Class on the trigger.                                               |
+| `style`    |           | Inline styles on the trigger.                                       |
+
+An item with an `href` is a link, `external` opens it in a new tab. Without one it is a button,
+which closes the menu when picked unless `close` is `false`. `icon` takes SVG markup, and `attrs`
+adds attributes to the link or button, such as a `data-*` hook for your own script.
+
+The `trigger` slot replaces the label and the chevron, for an icon only trigger. The default slot
+adds your own `<li>` items after `items`.
+
+```astro
+<Menu label="More actions" position="block-end span-inline-start" items={[{ label: "Edit" }]}>
+	<svg slot="trigger" aria-hidden="true">...</svg>
+	<li><button type="button" class="w-full">Archive</button></li>
+</Menu>
+```
+
+### Modal
+
+A dialog opened from a button, the [Fylgja UI modal](https://fylgja.dev/ui/overlays/modal/). It
+opens and closes through invoker commands, so it needs no JavaScript.
+
+```astro
+<Modal title="Welcome" label="Open modal">
+	<p>Some content.</p>
+</Modal>
+```
+
+| Prop         | Default   | Does                                                                |
+| ------------ | --------- | ------------------------------------------------------------------- |
+| `title`      | required  | The heading of the dialog, also its accessible name.                |
+| `label`      | `title`   | The trigger text, `false` leaves the trigger out.                   |
+| `closedby`   | `"any"`   | `any` also closes on a click outside, `closerequest` does not.      |
+| `closeLabel` | `"Close"` | The label of the close button.                                      |
+| `id`         | generated | The id of the dialog.                                               |
+| `class`      |           | Class on the dialog.                                                |
+| `style`      |           | Inline styles on the dialog.                                        |
+
+The `trigger` slot replaces the trigger text, `label` then becomes its accessible name. To open the
+dialog from somewhere else, give it an `id` and use a button of your own.
+
+```html
+<button type="button" commandfor="welcome" command="show-modal">Open</button>
+```
+
+### Offcanvas
+
+A full height panel that slides in from the side, the
+[Fylgja UI offcanvas](https://fylgja.dev/ui/overlays/offcanvas/). It takes the same props as the
+[Modal](#modal), plus the side it comes from.
+
+```astro
+<Offcanvas title="Menu">
+	<nav>...</nav>
+</Offcanvas>
+
+<Offcanvas title="Filters" side="start">...</Offcanvas>
+```
+
+| Prop   | Default | Does                                          |
+| ------ | ------- | --------------------------------------------- |
+| `side` | `"end"` | The edge it slides in from, `end` or `start`. |
+
+The body scrolls on its own when the content is taller than the screen.
+
+### Pagination
+
+Page links for a route that uses Astro's
+[`paginate()`](https://docs.astro.build/en/guides/routing/#pagination). Pass it the `page` prop.
+
+```astro
+<Pagination page={page} />
+```
+
+| Prop        | Default           | Does                                                   |
+| ----------- | ----------------- | ------------------------------------------------------ |
+| `page`      | required          | The `page` prop of the route.                          |
+| `siblings`  | `1`               | Pages shown on each side of the current one.           |
+| `href`      | From `page.url`   | `(page) => url`, for routes not named `[...page]`.     |
+| `label`     | `"Pagination"`    | The label of the `nav`.                                |
+| `prevLabel` | `"Previous page"` | The label of the previous link.                        |
+| `nextLabel` | `"Next page"`     | The label of the next link.                            |
+| `class`     |                   | Class on the `nav`.                                    |
+
+The first and the last page are always shown, with a gap where pages are skipped. Nothing renders
+when there is only one page.
+
 ### Schema
 
 Renders a [JSON-LD](https://json-ld.org) block, for structured data. Usually placed in the `head`
@@ -201,43 +376,43 @@ slot of the layout.
 | ------ | -------- | ------------------------------------------------- |
 | `data` | `object` | Serialised as it is given, nothing is added to it. |
 
-### ShareBluesky
+### Share
 
-A link to the Bluesky compose intent, so a reader can post the page.
-
-```astro
-<ShareBluesky url={Astro.url} />
-```
-
-| Prop    | Type            | Does                                    |
-| ------- | --------------- | --------------------------------------- |
-| `url`   | `URL \| string` | The page being shared.                  |
-| `class` | `string`        | Class on the link.                      |
-| `style` | `object`        | Inline styles on the link.              |
-
-The default slot holds the Bluesky logo, fill it to use your own icon or label.
-
-### ShareButton
-
-A button that opens the native share sheet through the
-[Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Share_API).
+A share button, built on the [Menu](#menu). It offers the share sheet of the device, copying the
+link and email by default, and more services through `links`. With one option it renders that
+button or link on its own, without a menu.
 
 ```astro
-<ShareButton url={Astro.url} title={title} text={description} />
+<Share title={title} text={description} />
+<Share
+	title={title}
+	links={[{ label: "Bluesky", href: "https://bsky.app/intent/compose?text={title}%20{url}", icon: blueskySvg }]}
+/>
 ```
 
-| Prop    | Type            | Does                                            |
-| ------- | --------------- | ----------------------------------------------- |
-| `url`   | `URL \| string` | The page being shared.                          |
-| `title` | `string`        | Share title, also the button label and `title`. |
-| `text`  | `string`        | Share text, defaults to the meta description.   |
-| `class` | `string`        | Class on the button.                            |
-| `style` | `object`        | Inline styles on the button.                    |
+| Prop       | Default                         | Does                                              |
+| ---------- | ------------------------------- | ------------------------------------------------- |
+| `title`    | required                        | The title that is shared.                         |
+| `url`      | `Astro.url`                     | The page being shared.                            |
+| `text`     |                                 | Share text, used by the share sheet and email.    |
+| `targets`  | `["native", "copy", "email"]`   | The built in options, in order, see below.        |
+| `links`    | `[]`                            | More services, added after the targets.           |
+| `label`    | `"Share"`                       | The accessible name of the button.                |
+| `labels`   |                                 | Replaces the label of a target, or `copied`.      |
+| `position` |                                 | A `position-area` value for the menu.             |
+| `class`    |                                 | Class on the button.                              |
+| `style`    |                                 | Inline styles on the button.                      |
 
-The default slot holds a share icon, fill it to use your own icon or label.
+| Target   | Does                                                                         |
+| -------- | ---------------------------------------------------------------------------- |
+| `native` | Opens the share sheet of the device. Left out of the menu when there is none. On its own it copies the link instead. |
+| `copy`   | Copies the link, and shows `labels.copied` for a moment.                     |
+| `email`  | Opens a new email with the title, text and link.                             |
 
-The click handler is delegated on `document` and reads `data-share`, `data-share-title` and
-`data-share-text`, so any element you render with those attributes shares the same way.
+A link is `{ label, href, icon }`. `{url}`, `{title}` and `{text}` in the `href` are filled in and
+encoded, and `icon` takes SVG markup. Links open in a new tab.
+
+The default slot holds the icon of the button, fill it to use your own icon or label.
 
 ### SkipLink
 
@@ -270,6 +445,90 @@ nothing.
 ```astro
 <Speculation rules={{ prefetch: [{ where: { href_matches: "/*" }, eagerness: "conservative" }] }} />
 ```
+
+### Tabs
+
+Tabs with a panel each, the [Fylgja UI tabs](https://fylgja.dev/ui/navigation/tabs/). Arrow keys,
+Home and End move between the tabs.
+
+```astro
+<Tabs label="Getting started" items={[{ label: "Overview" }, { label: "Install guide" }]}>
+	<p slot="overview">Fylgja is a lightweight CSS library.</p>
+	<p slot="install-guide">Install the packages you need from npm.</p>
+</Tabs>
+```
+
+| Prop       | Default  | Does                                                    |
+| ---------- | -------- | ------------------------------------------------------- |
+| `items`    | required | The tabs, see below.                                    |
+| `label`    | required | The accessible name of the tab list.                    |
+| `selected` | `0`      | The index of the tab that starts selected.              |
+| `vertical` | `false`  | Puts the tabs in a column next to the panels.           |
+| `class`    |          | Class on the element.                                   |
+
+A tab is `{ label, slot, content }`. The panel comes from the slot named `slot`, which defaults to
+the label in kebab case, so `Install guide` reads the `install-guide` slot. `content` takes HTML
+and is used instead of the slot.
+
+### ThemeToggle
+
+Sets `data-theme` on `<html>` and remembers the choice in `localStorage`. Every toggle on the page
+stays in sync.
+
+```astro
+<ThemeToggle variant="button" />
+<ThemeToggle themes={{ light: "Light", dark: "Dark", dim: "Dim" }} />
+```
+
+The `button` variant is a sun and a moon that flip between light and dark. Until it is clicked the
+page follows the system, and when the system scheme changes the choice is dropped so the page
+follows the system again. The `select` variant offers `auto` next to every theme you pass.
+
+| Prop         | Default                              | Does                                            |
+| ------------ | ------------------------------------ | ----------------------------------------------- |
+| `variant`    | `"select"`                           | `select` or `button`.                           |
+| `themes`     | `{ light: "Light", dark: "Dark" }`   | The themes besides `auto`, for the select.      |
+| `autoLabel`  | `"Auto"`                             | The option that follows the system.             |
+| `label`      | `"Color scheme"`, `"Dark mode"`      | The accessible name of the select or button.    |
+| `storageKey` | `"fylgja-theme"`                     | The `localStorage` key.                         |
+| `class`      |                                      | Class on the control.                           |
+
+`Head` restores the stored theme before the first paint, so a page never flashes the wrong one.
+Its `themeStorageKey` prop has to match `storageKey`. The toggle sets `color-scheme` for `light`
+and `dark`. Colours that should follow it go on `[data-theme]` in your own stylesheet, since the
+Fylgja base switches its dark colours on `prefers-color-scheme`.
+
+```css
+:root[data-theme="dark"] {
+	--root-bg: hsl(0 15% 5%);
+	--root-fg: hsl(0 0% 98%);
+}
+```
+
+### Toc
+
+A table of contents from the headings of a Markdown or MDX entry.
+
+```astro
+---
+const { Content, headings } = await render(entry);
+---
+
+<Toc headings={headings} />
+<Toc headings={headings} collapsible maxDepth={4} />
+```
+
+| Prop          | Default          | Does                                                   |
+| ------------- | ---------------- | ------------------------------------------------------ |
+| `headings`    | required         | The headings from `render()` or `getHeadings()`.       |
+| `minDepth`    | `2`              | The highest heading level shown.                       |
+| `maxDepth`    | `3`              | The deepest heading level shown.                       |
+| `label`       | `"On this page"` | The title, and the label of the `nav`.                 |
+| `collapsible` | `false`          | Folds the list into a details element, for small screens. It closes again when a link is followed. |
+| `class`       |                  | Class on the `nav`.                                    |
+
+The link of the section in view is highlighted through `:target-current`, in browsers that support
+it.
 
 ## Layout
 
@@ -366,6 +625,7 @@ import { Head } from "@fylgja/astro/components";
 | `fediverse` | | `fediverse:creator` attribution. |
 | `colorScheme` | `"light-dark"` | The `color-scheme` meta. |
 | `themeColor`, `themeColorDark` | | Theme colour, the dark one behind a media query. |
+| `themeStorageKey` | `"fylgja-theme"` | Restores the theme of the [ThemeToggle](#themetoggle), `false` to leave it out. |
 
 The `socials` slot replaces the Open Graph and Twitter block if you would rather write your own,
 and the default slot appends to the end of the head.
@@ -717,9 +977,10 @@ npm run dev     # the test site, with hot reload
 npm run build   # build only, no checks
 ```
 
-Pages in `test/src/pages` cover the components, the Markdown plugins on both `.md` and `.mdx`, the
-heading attributes feature and the sitemap. Add a page there when you add a feature, and a matching
-check in `test/verify.js`.
+The test site doubles as the demo. It is a small docs site styled with Fylgja CSS, with a page per
+group of components, each showing a live demo next to its usage, and pages for the Markdown plugins
+on both `.md` and `.mdx`. Add a demo there when you add a feature, and a matching check in
+`test/verify.js`.
 
 ## License
 
