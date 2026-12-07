@@ -1,0 +1,31 @@
+---
+import { ThemeToggle } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+---
+
+<Docs
+	title="Theme toggle"
+	description="Switch between light and dark, or follow the system."
+	headings={headingsOf(["Button", "Select"])}
+>
+	<h1>Theme toggle</h1>
+	<p>
+		Both write <code>data-theme</code> on the root and stay in sync, try them next to the one in the
+		header.
+	</p>
+
+	<Demo title="Button" center code={`<ThemeToggle variant="button" />`}>
+		<p slot="intro">
+			A sun and a moon that flip between light and dark. Until it is clicked the page follows the
+			system, and a change of the system scheme makes it follow again.
+		</p>
+		<ThemeToggle variant="button" />
+	</Demo>
+
+	<Demo title="Select" center code={`<ThemeToggle themes={{ light: "Light", dark: "Dark" }} autoLabel="System" />`}>
+		<ThemeToggle themes={{ light: "Light", dark: "Dark" }} autoLabel="System" />
+	</Demo>
+</Docs>

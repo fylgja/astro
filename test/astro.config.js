@@ -23,7 +23,10 @@ export default defineConfig({
 			autoInclude: [
 				"@fylgja/tokens",
 				"@fylgja/base",
+				"@fylgja/breadcrumbs",
 				"@fylgja/callout",
+				"@fylgja/card",
+				"@fylgja/input-group",
 				"@fylgja/utilities",
 			],
 		}),

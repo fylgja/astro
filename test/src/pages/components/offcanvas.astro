@@ -1,0 +1,40 @@
+---
+import { Offcanvas } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+---
+
+<Docs
+	title="Offcanvas"
+	description="A panel that slides in from the side."
+	headings={headingsOf(["From the end", "From the start"])}
+>
+	<h1>Offcanvas</h1>
+
+	<Demo
+		title="From the end"
+		center
+		code={`<Offcanvas title="Settings" label="Open panel" id="settings">
+	<p>...</p>
+</Offcanvas>`}
+	>
+		<p slot="intro">The menu of this site on small screens is one too.</p>
+		<Offcanvas title="Settings" label="Open panel" id="settings">
+			<p>A full height panel that slides in from the side.</p>
+		</Offcanvas>
+	</Demo>
+
+	<Demo
+		title="From the start"
+		center
+		code={`<Offcanvas title="Filters" label="Open filters" side="start">
+	<p>...</p>
+</Offcanvas>`}
+	>
+		<Offcanvas title="Filters" label="Open filters" side="start">
+			<p>The same panel, sliding in from the start edge.</p>
+		</Offcanvas>
+	</Demo>
+</Docs>

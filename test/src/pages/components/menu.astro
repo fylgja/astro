@@ -1,0 +1,63 @@
+---
+import { Menu } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+
+const dots = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+---
+
+<Docs
+	title="Menu"
+	description="A dropdown of links and actions."
+	headings={headingsOf(["Text trigger", "Icon trigger"])}
+>
+	<h1>Menu</h1>
+
+	<Demo
+		title="Text trigger"
+		center
+		minSize="21rem"
+		code={`<Menu
+	label="File options"
+	items={[
+		{ label: "View details", href: "/components/" },
+		{ label: "Fylgja UI", href: "https://fylgja.dev/ui/", external: true },
+		"separator",
+		{ label: "Delete", attrs: { "data-action": "delete" } },
+		{ label: "Keep open", close: false },
+	]}
+>
+	<li><button type="button" class="w-full align" style="--align: center start">Slotted item</button></li>
+</Menu>`}
+	>
+		<Menu
+			label="File options"
+			items={[
+				{ label: "View details", href: "/components/" },
+				{ label: "Fylgja UI", href: "https://fylgja.dev/ui/", external: true },
+				"separator",
+				{ label: "Delete", attrs: { "data-action": "delete" } },
+				{ label: "Keep open", close: false },
+			]}
+		>
+			<li><button type="button" class="w-full align" style="--align: center start">Slotted item</button></li>
+		</Menu>
+	</Demo>
+
+	<Demo
+		title="Icon trigger"
+		minSize="10rem"
+		code={`<Menu label="More actions" position="block-end span-inline-start" items={[{ label: "Edit" }, { label: "Duplicate" }]}>
+	<Fragment slot="trigger" set:html={dots} />
+</Menu>`}
+	>
+		<div class="flex align">
+			<span>A row with its actions at the end</span>
+			<Menu label="More actions" position="block-end span-inline-start" items={[{ label: "Edit" }, { label: "Duplicate" }]}>
+				<Fragment slot="trigger" set:html={dots} />
+			</Menu>
+		</div>
+	</Demo>
+</Docs>

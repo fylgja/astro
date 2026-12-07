@@ -1,0 +1,155 @@
+---
+import type { MarkdownHeading } from "astro";
+import Base from "@fylgja/astro/layouts/Base.astro";
+import {
+	Breadcrumbs,
+	Offcanvas,
+	Share,
+	SkipLink,
+	Speculation,
+	ThemeToggle,
+	Toc,
+} from "@fylgja/astro/components";
+
+import { isCurrent, nav, sidebar, siteName } from "../site";
+import "../main.css";
+
+interface Props {
+	title?: string;
+	description?: string;
+	headings?: MarkdownHeading[];
+	/** Passed by Astro when this is used as a Markdown layout. */
+	frontmatter?: Record<string, any>;
+}
+
+const { frontmatter = {}, headings = [] } = Astro.props;
+const title = Astro.props.title ?? frontmatter.title;
+const description = Astro.props.description ?? frontmatter.description;
+const { pathname } = Astro.url;
+const isHome = pathname === "/";
+---
+
+<Base
+	title={title ?? siteName}
+	description={description}
+	siteName={siteName}
+	class="flex-col gap"
+	style="--gap: var(--size-8); --md_gap: var(--size-12); --md_flex-dir: row; --py: var(--size-10) var(--size-16)"
+>
+	<Speculation slot="head" />
+	<SkipLink slot="body-start" id="main" title="Skip to content" />
+
+	<header
+		slot="body-start"
+		class="site-header"
+		style="border-block-end: 1px solid; border-color: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg))"
+	>
+		<div class="container flex align gap" style="--py: var(--size-3)">
+			<a href="/" class="font-bold">{siteName}</a>
+			<nav aria-label="Main" class="hidden md:block">
+				<ul class="flex gap-sm" style="--btn-stroke: transparent">
+					{
+						nav.map((link) => (
+							<li>
+								<a
+									href={link.href}
+									class="btn"
+									aria-current={isCurrent(link.href, pathname) ? "page" : undefined}
+								>
+									{link.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+			<div class="flex align gap-sm" style="--align: center end">
+				<ThemeToggle variant="button" />
+				<div class="md:hidden">
+					<Offcanvas title="Menu">
+						<nav aria-label="Mobile">
+							{
+								sidebar.map((group) => (
+									<>
+										<p class="font-bold">{group.label}</p>
+										<ul style="--btn-stroke: transparent">
+											{group.links.map((link) => (
+												<li>
+													<a
+														href={link.href}
+														class="btn w-full align"
+														style="--align: center start"
+														aria-current={isCurrent(link.href, pathname, true) ? "page" : undefined}
+													>
+														{link.label}
+													</a>
+												</li>
+											))}
+										</ul>
+									</>
+								))
+							}
+						</nav>
+					</Offcanvas>
+				</div>
+			</div>
+		</div>
+	</header>
+
+	<aside class="flex-none hidden md:block" style="--size-x: 13rem">
+		<nav aria-label="Docs" class="sticky">
+			{
+				sidebar.map((group) => (
+					<div>
+						<p class="font-bold">{group.label}</p>
+						<ul style="--btn-stroke: transparent">
+							{group.links.map((link) => (
+								<li>
+									<a
+										href={link.href}
+										class="btn w-full align"
+										style="--align: center start; --btn-py: 0.25rem"
+										aria-current={isCurrent(link.href, pathname, true) ? "page" : undefined}
+									>
+										{link.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+		</nav>
+	</aside>
+
+	<article class="docs-content flex-auto">
+		{!isHome && <Breadcrumbs schema style="--my: 0 var(--size-6)" />}
+		<slot />
+	</article>
+
+	{
+		headings.length > 0 && (
+			<aside class="flex-none hidden lg:block" style="--size-x: 12rem">
+				<div class="sticky" style="--px: var(--size-4) 0; border-inline-start: 1px solid; border-color: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg))">
+					<Toc headings={headings} />
+				</div>
+			</aside>
+		)
+	}
+
+	<footer
+		slot="body-end"
+		class="container flex-wrap align gap"
+		style="--py: var(--size-8); border-block-start: 1px solid; border-color: color-mix(in oklab, var(--root-bg) 75%, var(--root-fg))"
+	>
+		<p>
+			Built with <a href="https://fylgja.dev">Fylgja</a> and <a href="https://astro.build">Astro</a>.
+		</p>
+		<Share
+			title={title ?? siteName}
+			text={description}
+			label="Share this page"
+			position="block-start span-inline-start"
+		/>
+	</footer>
+</Base>

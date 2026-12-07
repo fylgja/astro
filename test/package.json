@@ -15,10 +15,13 @@
 		"astro": "^7.1.6"
 	},
 	"devDependencies": {
-		"@fylgja/base": "^2.1.6",
+		"@fylgja/base": "^2.2.0",
+		"@fylgja/breadcrumbs": "^2.1.0",
 		"@fylgja/callout": "^1.0.0",
+		"@fylgja/card": "^2.0.3",
+		"@fylgja/input-group": "^2.0.1",
 		"@fylgja/snap-slider": "^2.2.4",
 		"@fylgja/tokens": "^2.2.1",
-		"@fylgja/utilities": "^2.1.4"
+		"@fylgja/utilities": "^2.2.0"
 	}
 }

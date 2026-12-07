@@ -1,0 +1,43 @@
+---
+import { Modal } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+
+// The demo card trims the end margin of its last child, see https://github.com/fylgja/fylgja/issues/453
+const cardFix = "margin-block-end: auto";
+---
+
+<Docs
+	title="Modal"
+	description="A dialog opened from a button."
+	headings={headingsOf(["Modal", "Without a trigger"])}
+>
+	<h1>Modal</h1>
+
+	<Demo
+		title="Modal"
+		center
+		code={`<Modal title="Welcome to Fylgja" label="Open modal">
+	<p>...</p>
+</Modal>`}
+	>
+		<Modal title="Welcome to Fylgja" label="Open modal" style={cardFix}>
+			<p>Fylgja is a lightweight CSS library built on modern web standards, with no build step required.</p>
+			<p>Pick what you need, there is no need to import everything.</p>
+		</Modal>
+	</Demo>
+
+	<Demo
+		title="Without a trigger"
+		center
+		code={`<button type="button" commandfor="external" command="show-modal">Opened from elsewhere</button>
+<Modal title="No trigger" label={false} id="external">...</Modal>`}
+	>
+		<button type="button" commandfor="external" command="show-modal">Opened from elsewhere</button>
+		<Modal title="No trigger" label={false} id="external" style={cardFix}>
+			<p>This dialog has no trigger of its own, a button elsewhere opens it by id.</p>
+		</Modal>
+	</Demo>
+</Docs>

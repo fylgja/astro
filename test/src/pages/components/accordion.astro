@@ -1,0 +1,50 @@
+---
+import { Accordion } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+---
+
+<Docs
+	title="Accordion"
+	description="Details that open one at a time, and a FAQ for search engines."
+	headings={headingsOf(["FAQ", "Independent items"])}
+>
+	<h1>Accordion</h1>
+
+	<Demo
+		title="FAQ"
+		code={`<Accordion
+	schema
+	items={[
+		{ summary: "Does it need JavaScript?", content: "<p>No, ...</p>", open: true },
+		{ summary: "Is it accessible?", content: "Yes, ..." },
+	]}
+/>`}
+	>
+		<p slot="intro">Opening one item closes the others. With <code>schema</code> it is also a FAQ for search engines.</p>
+		<Accordion
+			schema
+			items={[
+				{
+					summary: "Does it need JavaScript?",
+					content: "<p>No, it is a group of <a href='https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details'>details elements</a>.</p>",
+					open: true,
+				},
+				{ summary: "Is it accessible?", content: "Yes, the native element brings the keyboard support. Even a </script> in the answer is safe." },
+				{ summary: "Can I style it?", content: "Fylgja utilities do the work, the markup is the one from Fylgja UI." },
+			]}
+		/>
+	</Demo>
+
+	<Demo title="Independent items" code={`<Accordion exclusive={false} items={items} />`}>
+		<Accordion
+			exclusive={false}
+			items={[
+				{ summary: "First", content: "Stays open when you open the second." },
+				{ summary: "Second", content: "Both can be open at once." },
+			]}
+		/>
+	</Demo>
+</Docs>

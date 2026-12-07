@@ -1,0 +1,85 @@
+@import "@fylgja/base/theme.css";
+
+:root {
+	--code-radius: 0.5rem;
+}
+
+/* The page already has its block padding, so the title starts flush with it. */
+:where(h1, hgroup:has(h1)) {
+	margin-block-start: 0;
+}
+
+/* The base theme follows the system, these give the ThemeToggle the same colours to switch to. */
+:root[data-theme="dark"] {
+	--root-bg: color-mix(in oklab, hsl(0 15% 5%) 92%, var(--brand));
+	--root-fg: hsl(0 0% 98%);
+	--select-icon: var(--select-dark-scheme);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-theme="light"] {
+		--root-bg: hsl(0 0% 100%);
+		--root-fg: hsl(0 0% 8%);
+		--select-icon: var(--select-light-scheme);
+	}
+}
+
+/* Shiki writes both themes inline, the dark one only shows through these variables. */
+:root[data-theme="dark"] .astro-code,
+:root[data-theme="dark"] .astro-code span {
+	color: var(--shiki-dark) !important;
+	background-color: var(--shiki-dark-bg) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .astro-code,
+	:root:not([data-theme="light"]) .astro-code span {
+		color: var(--shiki-dark) !important;
+		background-color: var(--shiki-dark-bg) !important;
+	}
+}
+
+/* A flex item does not shrink below its content, so wide tables and code would push the page. */
+.docs-content {
+	min-inline-size: 0;
+}
+
+/* The header sticks once the page scrolls, hides while scrolling down and returns on the way up. */
+html {
+	container-type: scroll-state;
+}
+
+.site-header {
+	background-color: var(--root-bg);
+
+	@container (not scroll-state(scrolled: none)) {
+		z-index: 5;
+		position: sticky;
+		top: 0;
+		transition: translate 0.3s;
+	}
+
+	@container (scroll-state(scrolled: bottom)) {
+		translate: 0 -100%;
+	}
+
+	@container (scroll-state(scrolled: top)) or (not scroll-state(scrollable: top)) {
+		translate: 0 0;
+	}
+}
+
+main .sticky {
+	--inset-y: var(--size-6) auto;
+	transition: inset-block-start 0.3s;
+
+	@container (scroll-state(scrolled: top)) {
+		--inset-y: var(--size-24) auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.site-header,
+	main .sticky {
+		transition: none;
+	}
+}

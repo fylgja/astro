@@ -1,25 +1,45 @@
 ---
-import Base from "@fylgja/astro/layouts/Base.astro";
-import { SkipLink, Speculation } from "@fylgja/astro/components";
+import { Code } from "astro:components";
 import DirectSkipLink from "@fylgja/astro/components/SkipLink.astro";
-import "../main.css";
+
+import Docs from "../layouts/Docs.astro";
+import { components } from "../site";
+
+const install = "npm install @fylgja/astro";
+const config = `import { defineConfig } from "astro/config";
+import fylgja from "@fylgja/astro";
+
+export default defineConfig({
+	integrations: [fylgja()],
+});`;
+const themes = { light: "github-light-default", dark: "github-dark-default" } as const;
 ---
 
-<Base
-	title="Home"
-	description="Test site for @fylgja/astro."
-	siteName="Fylgja Astro Test"
-	class="prose"
->
-	<Speculation slot="head" />
-	<SkipLink slot="body-start" id="main" title="Skip to content" />
-	<DirectSkipLink slot="body-start" id="main" title="Skip, imported directly" />
+<Docs title="Introduction" description="The Fylgja integration for Astro, with the Markdown plugins, components and defaults in one line.">
+	<DirectSkipLink id="get-started" title="Skip, imported directly" />
 
-	<h1>@fylgja/astro test</h1>
-	<ul>
-		<li><a href="/markdown/">Markdown</a></li>
-		<li><a href="/mdx/">MDX</a></li>
-		<li><a href="/collection/">Collection</a></li>
-		<li><a href="/own-layout/">Own layout</a></li>
+	<hgroup>
+		<h1>Fylgja for Astro</h1>
+		<p class="lead">
+			One integration for the Fylgja Markdown plugins, the components and the defaults. This site is
+			built with it, every page shows a part of the package.
+		</p>
+	</hgroup>
+
+	<h2 id="get-started">Get started</h2>
+	<Code code={install} lang="bash" themes={themes} />
+	<Code code={config} lang="js" themes={themes} />
+
+	<h2>Components</h2>
+	<ul role="list" class="auto-grid gap" style="--max-col-size: 14rem">
+		{
+			components.map((link) => (
+				<li class="card --hover">
+					<a href={link.href} class="stretched-link font-bold">
+						{link.label}
+					</a>
+				</li>
+			))
+		}
 	</ul>
-</Base>
+</Docs>

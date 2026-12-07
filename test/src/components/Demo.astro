@@ -1,0 +1,38 @@
+---
+import { Code } from "astro:components";
+
+import { slugify } from "../site";
+
+interface Props {
+	title: string;
+	/** The usage shown under the live demo. */
+	code: string;
+	/** Centers a demo that is a trigger or two, like a menu or a modal. */
+	center?: boolean;
+	/** Room for what a trigger opens below it, such as a menu. */
+	minSize?: string;
+}
+
+const { title, code, center = false, minSize } = Astro.props;
+const id = slugify(title);
+const style = [
+	"--card-padding: var(--size-6)",
+	minSize && `min-block-size: ${minSize}`,
+	center && "--align: start center",
+]
+	.filter(Boolean)
+	.join("; ");
+---
+
+<section aria-labelledby={id}>
+	<h2 id={id}>{title}</h2>
+	<slot name="intro" />
+	<div class:list={["card", center && "flex-wrap gap align"]} style={style}>
+		<slot />
+	</div>
+	<Code
+		code={code.trim()}
+		lang="astro"
+		themes={{ light: "github-light-default", dark: "github-dark-default" }}
+	/>
+</section>

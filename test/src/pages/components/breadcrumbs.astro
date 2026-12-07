@@ -1,0 +1,44 @@
+---
+import { Breadcrumbs } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+---
+
+<Docs
+	title="Breadcrumbs"
+	description="The trail to the current page, built from the URL."
+	headings={headingsOf(["From the URL", "Custom items"])}
+>
+	<h1>Breadcrumbs</h1>
+
+	<Demo title="From the URL" code={`<Breadcrumbs schema />`}>
+		<p slot="intro">
+			One crumb per path segment, on small screens a link back to the parent page. The same trail sits at the top of this page, together with its
+			BreadcrumbList structured data.
+		</p>
+		<Breadcrumbs />
+	</Demo>
+
+	<Demo
+		title="Custom items"
+		code={`<Breadcrumbs
+	label="Custom trail"
+	backLabel="Back to {label}"
+	items={[
+		{ label: "Root", href: "/" },
+		{ label: "Custom", href: "/custom/" },
+	]}
+/>`}
+	>
+		<Breadcrumbs
+			label="Custom trail"
+			backLabel="Back to {label}"
+			items={[
+				{ label: "Root", href: "/" },
+				{ label: "Custom", href: "/custom/" },
+			]}
+		/>
+	</Demo>
+</Docs>

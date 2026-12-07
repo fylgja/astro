@@ -1,7 +1,7 @@
 ---
 import Collection from "@fylgja/astro/components/Collection.astro";
-import Base from "../layouts/Base.astro";
-import pixel from "../pixel.png";
+import Docs from "../../layouts/Docs.astro";
+import pixel from "../../pixel.png";
 
 const items = [
 	{
@@ -26,7 +26,7 @@ const items = [
 ];
 ---
 
-<Base title="Collection">
+<Docs title="Collection" description="Covers to sort, filter and page through in a lightbox.">
 	<h1>Collection</h1>
 	<Collection
 		items={items}
@@ -44,4 +44,4 @@ const items = [
 
 	<h2>One view</h2>
 	<Collection items={items.slice(0, 1)} views={["grid"]} />
-</Base>
+</Docs>

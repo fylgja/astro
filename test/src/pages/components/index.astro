@@ -1,0 +1,27 @@
+---
+import Docs from "../../layouts/Docs.astro";
+import { components } from "../../site";
+---
+
+<Docs title="Components" description="Every component in @fylgja/astro, with a live demo.">
+	<hgroup>
+		<h1>Components</h1>
+		<p class="lead">
+			Built on the markup of Fylgja UI and styled by Fylgja CSS. Import them from
+			<code>@fylgja/astro/components</code>.
+		</p>
+	</hgroup>
+
+	<ul role="list" class="auto-grid gap" style="--max-col-size: 16rem">
+		{
+			components.map((component) => (
+				<li class="card --hover">
+					<a href={component.href} class="stretched-link font-bold">
+						{component.label}
+					</a>
+					<p>{component.description}</p>
+				</li>
+			))
+		}
+	</ul>
+</Docs>

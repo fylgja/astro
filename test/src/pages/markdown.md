@@ -1,12 +1,14 @@
 ---
 title: Markdown page
 description: Exercises the Markdown plugins.
-layout: "../layouts/Base.astro"
+layout: "../layouts/Docs.astro"
 ---
 
 # Markdown { #markdown-page .test-page }
 
 Heading attributes above come from the `features` default.
+
+## Callouts
 
 > [!NOTE]
 > A note callout.
@@ -23,11 +25,15 @@ Heading attributes above come from the `features` default.
 > [!TIP]+
 > A collapsible callout, open on load.
 
+## Tables and links
+
 | Column | Column |
 | ------ | ------ |
 | Cell   | Cell   |
 
 An [external link](https://fylgja.dev) next to an [internal link](/mdx/).
+
+## Custom callouts
 
 > [!NOTE] A custom title
 > Obsidian style, the text after the type becomes the title.
@@ -46,12 +52,16 @@ An [external link](https://fylgja.dev) next to an [internal link](/mdx/).
 > [!QUESTION] Does it take a custom title too?
 > A custom title still wins over the variant label.
 
+## Definition lists
+
 Coffee
 : A hot drink.
 : Also a mood.
 
 Tea
 : Another drink.
+
+## Images
 
 ![local](../pixel.png){ .rounded #hero data-caption="A pixel" }
 

@@ -1,0 +1,53 @@
+---
+import { Tabs } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+---
+
+<Docs
+	title="Tabs"
+	description="Tabs with a panel each, with keyboard support."
+	headings={headingsOf(["Horizontal", "Vertical"])}
+>
+	<h1>Tabs</h1>
+
+	<Demo
+		title="Horizontal"
+		code={`<Tabs label="Getting started" items={[{ label: "Overview" }, { label: "Install guide" }, { label: "Usage", content: "<p>...</p>" }]}>
+	<p slot="overview">...</p>
+	<p slot="install-guide">...</p>
+</Tabs>`}
+	>
+		<p slot="intro">Arrow keys, Home and End move between the tabs.</p>
+		<Tabs
+			label="Getting started"
+			items={[
+				{ label: "Overview" },
+				{ label: "Install guide" },
+				{ label: "Usage", content: "<p>Write plain HTML, Fylgja styles the native elements for you.</p>" },
+			]}
+		>
+			<p slot="overview">Fylgja is a lightweight CSS library built on modern web standards.</p>
+			<p slot="install-guide">Install the packages you need from npm, or load them from a CDN.</p>
+		</Tabs>
+	</Demo>
+
+	<Demo
+		title="Vertical"
+		code={`<Tabs label="Account settings" vertical selected={1} items={[{ label: "Profile", slot: "profile" }, { label: "Security", slot: "security" }]}>
+	...
+</Tabs>`}
+	>
+		<Tabs
+			label="Account settings"
+			vertical
+			selected={1}
+			items={[{ label: "Profile", slot: "profile" }, { label: "Security", slot: "security" }]}
+		>
+			<p slot="profile">Your name, photo and bio as other people see them.</p>
+			<p slot="security">Change your password and manage signed in devices.</p>
+		</Tabs>
+	</Demo>
+</Docs>

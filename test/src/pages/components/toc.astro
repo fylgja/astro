@@ -1,0 +1,34 @@
+---
+import { Toc } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+
+const sample = [
+	{ depth: 2, slug: "intro", text: "Intro" },
+	{ depth: 3, slug: "details", text: "Details" },
+	{ depth: 4, slug: "too-deep", text: "Too deep" },
+	{ depth: 2, slug: "outro", text: "Outro" },
+];
+---
+
+<Docs
+	title="Toc"
+	description="A table of contents from the headings of a page."
+	headings={headingsOf(["Nested list", "Collapsible"])}
+>
+	<h1>Toc</h1>
+
+	<Demo title="Nested list" code={`<Toc headings={headings} />`}>
+		<p slot="intro">
+			Nested from the <code>headings</code> of a Markdown entry, level 2 and 3 by default. The
+			table of contents next to this page is one too.
+		</p>
+		<Toc headings={sample} />
+	</Demo>
+
+	<Demo title="Collapsible" code={`<Toc headings={headings} collapsible label="Contents" />`}>
+		<Toc headings={sample} collapsible label="Contents" />
+	</Demo>
+</Docs>

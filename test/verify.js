@@ -17,11 +17,18 @@ const checks = [
 			["stylesheet linked", /<link rel="stylesheet" href="\/_astro\/[^"]+\.css">/],
 			["component from the barrel export", '<a href="#main"'],
 			["component from a direct import", "Skip, imported directly"],
-			["scoped component styles", "inset-inline-start"],
+			["scoped component styles", /<a href="#main"[^>]* data-astro-cid-/],
+			["layout built on the packaged one", '<main id="main" class="container flex-col gap"'],
+			["head slot", '<script type="speculationrules">'],
+			["open graph from Head", '<meta property="og:site_name" content="Fylgja Astro">'],
+			["canonical from Head", '<link rel="canonical" href="https://example.com/">'],
+			["lang and dir", '<html lang="en" dir="ltr" data-theme="auto">'],
+			["theme init script in the head", /<head>.*data-key="fylgja-theme".*<\/head>/s],
+			["no breadcrumbs on the home page", /^(?![\s\S]*class="breadcrumbs")/],
 		],
 	},
 	{
-		file: "collection/index.html",
+		file: "components/collection/index.html",
 		expect: [
 			["collection element", /<fylgja-collection[^>]* data-view="drawer"/],
 			["the first view is the default", /<fylgja-collection[^>]* data-view="grid"/],
@@ -37,6 +44,120 @@ const checks = [
 			["link with a text fallback", /aria-label="Zebra on Example"[^>]*>\s*Example/],
 			["thumb template in the dialog", /<dialog.*<template[^>]*>.*<\/template>.*<\/dialog>/s],
 			["close button targets its own dialog", /<dialog[^>]* id="(collection-[^"]+)".*commandfor="\1"/s],
+		],
+	},
+	{
+		file: "components/share/index.html",
+		expect: [
+			["share element", /<fylgja-share[^>]* data-url="https:\/\/example.com\/a page\?x=1&amp;y=2"/],
+			["menu trigger with an icon", /<button[^>]* popovertarget="(menu-[^"]+)"[^>]* aria-label="Share".*<menu[^>]* id="\1"[^>]* popover/s],
+			["native item stays open for the script", /<button[^>]* type="button" data-share-native[^>]*>.*Share via…/s],
+			["copy item", /data-share-copy[^>]*>.*Copy link/s],
+			["email encodes the values", "mailto:?subject=A%20%26%20B&amp;body=Some%20text%0A%0Ahttps%3A%2F%2Fexample.com%2Fa%20page%3Fx%3D1%26y%3D2"],
+			["email stays in the tab", /href="mailto:[^"]*"(?![^>]*target)/],
+			["single native button", /<button[^>]* aria-label="Share this page"[^>]*data-share-native/],
+			["single link renders without a menu", /<a[^>]* aria-label="Share via Bluesky"[^>]* class="single-bluesky"[^>]* href="https:\/\/bsky.app/],
+			["extra links", "https://www.reddit.com/submit?url="],
+			["extra links open in a new tab", /href="https:\/\/www.reddit.com[^"]*" target="_blank"/],
+			["custom labels", "Copy the link"],
+			["copied label", 'data-copied-label="Copied"'],
+		],
+	},
+	{
+		file: "components/menu/index.html",
+		expect: [
+			["menu with a text trigger", /<button type="button" popovertarget="menu-[^"]+"><span>File options<\/span>/],
+			["menus need no invoker commands", /^(?![\s\S]*command="(toggle|hide)-popover")/],
+			["menu link", /<menu[^>]*><li><a[^>]* href="\/components\/"[^>]* class="btn w-full align"/],
+			["menu buttons rely on the base button styles", /<button[^>]* data-action="delete" class="w-full align"/],
+			["external menu link", /href="https:\/\/fylgja.dev\/ui\/" target="_blank"/],
+			["menu separator", /<li[^>]*><hr/],
+			["button closes the menu", /popovertarget="menu-[^"]+" popovertargetaction="hide" data-action="delete"/],
+			["button that stays open", /type="button"[^>]*><span data-menu-label[^>]*>Keep open/],
+			["slotted menu item", /Slotted item<\/button><\/li>\s*<\/menu>/],
+			["icon trigger gets a label", /aria-label="More actions" title="More actions"[^>]*><svg/],
+			["menu position", "--popover-position: block-end span-inline-start"],
+		],
+	},
+	{
+		file: "components/modal/index.html",
+		expect: [
+			["modal trigger", /<button type="button" commandfor="(modal-[^"]+)" command="show-modal"[^>]*>Open modal<.*<dialog id="\1" closedby="any" aria-labelledby="\1-title"/s],
+			["modal without a trigger", /command="show-modal">Opened from elsewhere<\/button>\s*<dialog id="external"/],
+		],
+	},
+	{
+		file: "components/offcanvas/index.html",
+		expect: [
+			["offcanvas", /<dialog id="settings"[^>]* class="offcanvas open:flex flex-col clip"/],
+			["offcanvas from the start", /<dialog id="offcanvas-[^"]+"[^>]* class="offcanvas open:flex flex-col clip --start"/],
+			["offcanvas body scrolls", /class="flex-auto scroll-y scroll-mask"/],
+		],
+	},
+	{
+		file: "components/accordion/index.html",
+		expect: [
+			["exclusive accordion", /<details name="accordion-[^"]+" open/],
+			["accordion html content", "details elements</a>"],
+			["faq schema", /"@type":"FAQPage".*"name":"Does it need JavaScript\?"/],
+			["schema cannot end its script early", /"text":"Yes, [^"]*\\u003c\/script>/],
+			["independent accordion", /<details class="flow-none">/],
+		],
+	},
+	{
+		file: "components/tabs/index.html",
+		expect: [
+			["tabs from slots", /aria-selected="true"[^>]*>Overview<.*<div role="tabpanel"[^>]*><p[^>]*>Fylgja is a lightweight/s],
+			["slot name from the label", "Install the packages you need"],
+			["tab panel from content", "<p>Write plain HTML"],
+			["hidden panels", /aria-labelledby="tab-[^"]+-1" tabindex="0" hidden/],
+			["vertical tabs", /aria-orientation="vertical"/],
+			["selected index", /aria-selected="false"[^>]*>Profile<.*aria-selected="true"[^>]*>Security</s],
+		],
+	},
+	{
+		file: "components/theme-toggle/index.html",
+		expect: [
+			["icon button", /<button type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"[^>]*>\s*<svg class="sun-and-moon/],
+			["moon mask is unique", /<mask class="moon" id="(theme-moon-[^"]+)".*mask="url\(#\1\)"/s],
+			["select labels", /<option value="auto"[^>]*>System<\/option>/],
+		],
+	},
+	{
+		file: "components/breadcrumbs/index.html",
+		expect: [
+			["crumbs from the url", /<ol class="breadcrumbs hidden md:flex">.*href="\/">Home<.*href="\/components\/">Components<.*aria-current="page"[^>]*>Breadcrumbs</s],
+			["custom crumbs", /aria-label="Custom trail".*Root.*aria-current="page"[^>]*>Custom/s],
+			["breadcrumb schema", /"@type":"BreadcrumbList".*"position":1,"name":"Home","item":"https:\/\/example.com\/"/],
+			["style on the nav", /<nav aria-label="Breadcrumb" style="--my: 0 var\(--size-6\)">/],
+			["back link to the parent on small screens", /<a href="\/components\/" aria-label="Go back to Components" class="inline-flex align gap-sm md:hidden">.*<span>Components<\/span>/s],
+			["custom back label", 'aria-label="Back to Root"'],
+		],
+	},
+	{
+		file: "components/toc/index.html",
+		expect: [
+			["toc nesting", /href="#intro">Intro<\/a><ul[^>]*><li[^>]*><a href="#details">/],
+			["toc depth limit", /^(?![\s\S]*href="#too-deep")/],
+			["collapsible toc", /<details[^>]*><summary[^>]*>Contents<\/summary>/],
+			["toc of the page", /href="#nested-list">Nested list</],
+		],
+	},
+	{
+		file: "components/pagination/index.html",
+		expect: [
+			["first page current", /<a href="\/components\/pagination\/?"[^>]* aria-current="page"/],
+			["gap before the last page", /href="\/components\/pagination\/2"[^>]*>2<.*….*href="\/components\/pagination\/10"[^>]*>10</s],
+			["previous disabled on the first page", /<a aria-label="Previous page" aria-disabled="true"/],
+			["next link", /<a href="\/components\/pagination\/2" rel="next"/],
+		],
+	},
+	{
+		file: "components/pagination/5/index.html",
+		expect: [
+			["siblings around the current page", /href="\/components\/pagination\/4"[^>]*>4<.*aria-current="page"[^>]*>5<.*href="\/components\/pagination\/6"[^>]*>6</s],
+			["first page links to the base", /href="\/components\/pagination\/?"[^>]*>1</],
+			["gaps on both sides", /1<.*….*4<.*6<.*….*10</s],
 		],
 	},
 	{
@@ -97,11 +218,14 @@ const checks = [
 	},
 	{
 		file: "markdown/index.html",
-		expect: [["the layout named in frontmatter is used", '<main id="main" class="container">']],
+		expect: [
+			["the layout named in frontmatter is used", '<main id="main" class="container flex-col gap"'],
+			["toc from the markdown headings", /aria-label="On this page"/],
+		],
 	},
 	{
 		file: "mdx/index.html",
-		expect: [["a layout named in mdx frontmatter is used", '<main id="main" class="container">']],
+		expect: [["a layout named in mdx frontmatter is used", '<main id="main" class="container flex-col gap"']],
 	},
 	{
 		file: "own-layout/index.html",
@@ -112,16 +236,6 @@ const checks = [
 				"description from frontmatter",
 				'<meta name="description" content="A Markdown page that opts into the packaged layout.">',
 			],
-		],
-	},
-	{
-		file: "index.html",
-		expect: [
-			["layout used from an astro page", '<main id="main" class="container prose">'],
-			["head slot", '<script type="speculationrules">'],
-			["open graph from Head", '<meta property="og:site_name" content="Fylgja Astro Test">'],
-			["canonical from Head", '<link rel="canonical" href="https://example.com/">'],
-			["lang and dir", '<html lang="en" dir="ltr" data-theme="auto">'],
 		],
 	},
 	{

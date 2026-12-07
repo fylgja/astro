@@ -1,0 +1,61 @@
+---
+import { Share } from "@fylgja/astro/components";
+
+import Demo from "../../components/Demo.astro";
+import Docs from "../../layouts/Docs.astro";
+import { headingsOf } from "../../site";
+
+const bluesky = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg>`;
+const blueskyLink = { label: "Bluesky", href: "https://bsky.app/intent/compose?text={title}%20{url}", icon: bluesky };
+---
+
+<Docs
+	title="Share"
+	description="A share button with the share sheet, copy link and email, and room for more."
+	headings={headingsOf(["Share menu", "Single button", "Single link", "More services"])}
+>
+	<h1>Share</h1>
+
+	<Demo title="Share menu" center minSize="14rem" code={`<Share url="https://example.com/a page?x=1&y=2" title="A & B" text="Some text" />`}>
+		<p slot="intro">
+			The share sheet of the device, copying the link and email. The values are encoded, so the URL
+			and the title can hold anything.
+		</p>
+		<Share url="https://example.com/a page?x=1&y=2" title="A & B" text="Some text" />
+	</Demo>
+
+	<Demo title="Single button" center code={`<Share title="This page" targets={["native"]} label="Share this page" />`}>
+		<p slot="intro">With one option there is no menu. Without a share sheet the button copies the link.</p>
+		<Share title="This page" targets={["native"]} label="Share this page" />
+	</Demo>
+
+	<Demo
+		title="Single link"
+		center
+		code={`<Share title="This page" targets={[]} links={[{ label: "Bluesky", href: "https://bsky.app/intent/compose?text={title}%20{url}", icon: bluesky }]} class="single-bluesky" />`}
+	>
+		<Share title="This page" targets={[]} links={[blueskyLink]} class="single-bluesky" />
+	</Demo>
+
+	<Demo
+		title="More services"
+		center
+		minSize="14rem"
+		code={`<Share
+	title="This page"
+	targets={["copy"]}
+	links={[
+		{ label: "Bluesky", href: "https://bsky.app/intent/compose?text={title}%20{url}", icon: bluesky },
+		{ label: "Reddit", href: "https://www.reddit.com/submit?url={url}&title={title}" },
+	]}
+	labels={{ copy: "Copy the link", copied: "Copied" }}
+/>`}
+	>
+		<Share
+			title="This page"
+			targets={["copy"]}
+			links={[blueskyLink, { label: "Reddit", href: "https://www.reddit.com/submit?url={url}&title={title}" }]}
+			labels={{ copy: "Copy the link", copied: "Copied" }}
+		/>
+	</Demo>
+</Docs>

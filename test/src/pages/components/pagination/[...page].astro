@@ -1,0 +1,36 @@
+---
+import type { GetStaticPaths } from "astro";
+import { Pagination } from "@fylgja/astro/components";
+
+import Demo from "../../../components/Demo.astro";
+import Docs from "../../../layouts/Docs.astro";
+import { headingsOf } from "../../../site";
+
+export const getStaticPaths = (({ paginate }) =>
+	paginate(
+		Array.from({ length: 10 }, (_, index) => `Item ${index + 1}`),
+		{ pageSize: 1 },
+	)) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const code = `---
+export const getStaticPaths = (({ paginate }) => paginate(items, { pageSize: 1 })) satisfies GetStaticPaths;
+const { page } = Astro.props;
+---
+
+<Pagination page={page} />`;
+---
+
+<Docs
+	title={page.currentPage > 1 ? `Pagination, page ${page.currentPage}` : "Pagination"}
+	description="Page links for a route that uses paginate()."
+	headings={headingsOf(["Paged route"])}
+>
+	<h1>Pagination</h1>
+
+	<Demo title="Paged route" code={code}>
+		<p slot="intro">This route has ten pages with one item each, you are on page {page.currentPage}.</p>
+		<p class="lead">{page.data[0]}</p>
+		<Pagination page={page} />
+	</Demo>
+</Docs>
