@@ -21,6 +21,8 @@ interface Props {
 	colorScheme?: "light" | "dark" | "light-dark";
 	themeColor?: string;
 	themeColorDark?: string;
+	/** The `localStorage` key the ThemeToggle writes to, `false` to leave the stored theme alone. */
+	themeStorageKey?: string | false;
 }
 
 const {
@@ -43,6 +45,7 @@ const {
 	colorScheme = "light-dark",
 	themeColor,
 	themeColorDark,
+	themeStorageKey = "fylgja-theme",
 } = Astro.props;
 
 const pageTitle = siteName && title !== siteName ? `${title}${separator}${siteName}` : title;
@@ -84,6 +87,16 @@ const imageSrc = typeof image === "string" ? image : image?.src;
 		{siteName && <meta property="og:site_name" content={siteName} />}
 		{fediverse && <meta name="fediverse:creator" content={fediverse} />}
 	</slot>
+
+	{
+		themeStorageKey && (
+			<script
+				is:inline
+				data-key={themeStorageKey}
+				set:html={`{const theme = localStorage.getItem(document.currentScript.dataset.key);if (theme) document.documentElement.dataset.theme = theme;}`}
+			/>
+		)
+	}
 
 	<meta name="generator" content={Astro.generator} />
 	<meta name="generator" content="Fylgja CSS" />
