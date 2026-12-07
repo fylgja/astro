@@ -1,6 +1,14 @@
+export { default as Accordion } from "./Accordion.astro";
+export { default as Breadcrumbs } from "./Breadcrumbs.astro";
 export { default as Head } from "./Head.astro";
+export { default as Menu } from "./Menu.astro";
+export { default as Modal } from "./Modal.astro";
+export { default as Offcanvas } from "./Offcanvas.astro";
+export { default as Pagination } from "./Pagination.astro";
 export { default as Schema } from "./Schema.astro";
-export { default as ShareBluesky } from "./ShareBluesky.astro";
-export { default as ShareButton } from "./ShareButton.astro";
+export { default as Share } from "./Share.astro";
 export { default as SkipLink } from "./SkipLink.astro";
 export { default as Speculation } from "./Speculation.astro";
+export { default as Tabs } from "./Tabs.astro";
+export { default as ThemeToggle } from "./ThemeToggle.astro";
+export { default as Toc } from "./Toc.astro";

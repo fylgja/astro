@@ -1,0 +1,146 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+import Menu, { type MenuItem } from "./Menu.astro";
+
+export type ShareTarget = "native" | "copy" | "email";
+
+export interface ShareLink {
+	label: string;
+	/** `{url}`, `{title}` and `{text}` are replaced with the encoded values. */
+	href: string;
+	/** SVG markup, shown before the label. */
+	icon?: string;
+}
+
+interface Props {
+	url?: URL | string;
+	title: string;
+	text?: string;
+	targets?: ShareTarget[];
+	/** More services, added after the targets. */
+	links?: ShareLink[];
+	label?: string;
+	labels?: Partial<Record<ShareTarget | "copied", string>>;
+	/** A `position-area` value for the menu. */
+	position?: string;
+	class?: string;
+	style?: HTMLAttributes<"button">["style"];
+}
+
+const {
+	url = Astro.url,
+	title,
+	text,
+	targets = ["native", "copy", "email"],
+	links = [],
+	label = "Share",
+	labels: labelOverrides,
+	position,
+	class: className,
+	style,
+} = Astro.props;
+
+const labels = {
+	native: "Share via…",
+	copy: "Copy link",
+	email: "Email",
+	copied: "Link copied",
+	...labelOverrides,
+};
+
+/**
+ * @param d Path data for a 24x24 stroked icon.
+ * @param size
+ * @returns The icon as SVG markup.
+ */
+const icon = (d: string, size = 20) =>
+	`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+const ICONS: Record<ShareTarget, string> = {
+	native: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+	copy: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+	email: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7",
+};
+
+const values = { url: String(url), title, text: text ?? "" };
+
+/**
+ * @param template A URL with `{url}`, `{title}` and `{text}` placeholders.
+ * @returns The URL with the placeholders replaced by the encoded values.
+ */
+const fill = (template: string) =>
+	template.replace(/\{(url|title|text)\}/g, (_, key: keyof typeof values) =>
+		encodeURIComponent(values[key]),
+	);
+
+// The script closes the menu itself, after the share sheet or once the copied label was shown.
+const TARGETS: Record<ShareTarget, MenuItem> = {
+	native: {
+		label: labels.native,
+		icon: icon(ICONS.native),
+		close: false,
+		attrs: { "data-share-native": true },
+	},
+	copy: {
+		label: labels.copy,
+		icon: icon(ICONS.copy),
+		close: false,
+		attrs: { "data-share-copy": true },
+	},
+	email: {
+		label: labels.email,
+		icon: icon(ICONS.email),
+		href: fill("mailto:?subject={title}&body={text}%0A%0A{url}"),
+	},
+};
+
+const items: MenuItem[] = [
+	...targets.map((target) => TARGETS[target]),
+	...links.map((link) => ({ ...link, href: fill(link.href), external: true })),
+];
+
+const single = items.length === 1 ? items[0] : undefined;
+const singleIcon = targets.length === 1 && !links.length ? icon(ICONS[targets[0]], 24) : single?.icon;
+const SingleTag = single?.href ? "a" : "button";
+const singleLabel = single?.href ? `${label} via ${single.label}` : label;
+const singleAttrs = single?.href
+	? { href: single.href, ...(single.external ? { target: "_blank", rel: "noopener noreferrer" } : {}) }
+	: { type: "button" };
+---
+
+<fylgja-share
+	data-url={values.url}
+	data-title={title}
+	data-text={text}
+	data-copied-label={labels.copied}
+>
+	{
+		single ? (
+			<SingleTag
+				title={singleLabel}
+				aria-label={singleLabel}
+				class={className}
+				style={style}
+				{...singleAttrs}
+				{...single.attrs}
+			>
+				<slot>
+					<Fragment set:html={singleIcon ?? single.label} />
+				</slot>
+			</SingleTag>
+		) : (
+			<Menu label={label} items={items} position={position} class={className} style={style}>
+				<Fragment slot="trigger">
+					<slot>
+						<Fragment set:html={icon(ICONS.native, 24)} />
+					</slot>
+				</Fragment>
+			</Menu>
+		)
+	}
+</fylgja-share>
+
+<script>
+	import "./Share.element.js";
+</script>
