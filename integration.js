@@ -269,6 +269,34 @@ function applyCss(config, specifiers, injectScript, logger) {
 	}
 }
 
+// Pseudo-classes from CSS Overflow 5 that Fylgja uses for scroll markers. Browsers support them,
+// Lightning CSS does not know them yet and warns on every build while still keeping the rule.
+const UNKNOWN_PSEUDO_WARNING =
+	/\[lightningcss minify\] 'target-(current|before|after)' is not recognized as a valid pseudo-class/;
+
+/** @type {WeakSet<import("vite").Logger>} */
+const quietedLoggers = new WeakSet();
+
+/**
+ * A Vite plugin that drops the Lightning CSS warning for the scroll marker pseudo-classes,
+ * and leaves every other warning alone.
+ * @returns {import("vite").Plugin}
+ */
+function quietScrollMarkerWarnings() {
+	return {
+		name: "fylgja:quiet-scroll-marker-warnings",
+		configResolved({ logger }) {
+			if (quietedLoggers.has(logger)) return;
+			quietedLoggers.add(logger);
+
+			const warn = logger.warn.bind(logger);
+			logger.warn = (message, options) => {
+				if (!UNKNOWN_PSEUDO_WARNING.test(message)) warn(message, options);
+			};
+		},
+	};
+}
+
 /**
  * The Fylgja integration for Astro. Adds the Markdown plugins, components and
  * defaults a Fylgja site expects, so a project only has to add one entry.
@@ -288,6 +316,8 @@ export function fylgja(options = {}) {
 				const merge = (partial) => {
 					resolved = updateConfig(partial);
 				};
+
+				merge({ vite: { plugins: [quietScrollMarkerWarnings()] } });
 
 				// Only a default. A project overrides it through `markdown.shikiConfig` like any
 				// other Astro setting, so naming a theme there is what turns this off.
