@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 [unreleased]: https://github.com/fylgja/astro/compare/0.1.0...HEAD
 
+### Added
+
+- The `layer` option, to rename the cascade layer or turn it off.
+
+### Changed
+
+- The stylesheets from `autoInclude` load in cascade layers, each package in a sublayer of
+  `fylgja` (`fylgja.tokens`, `fylgja.base`, ...). Your unlayered CSS now always wins over them,
+  whatever the specificity. Set `layer: false` for the old behavior.
+
 ### Fixed
 
 - `@astrojs/mdx` and `@astrojs/sitemap` are peer dependencies now, so a project on a newer

@@ -292,6 +292,15 @@ if (!href) {
 		}
 	}
 
+	for (const label of ["tokens", "base", "utilities"]) {
+		if (css.includes(`@layer fylgja.${label}`)) {
+			console.log(`ok   autoInclude: ${label} sits in the fylgja.${label} layer`);
+		} else {
+			console.error(`FAIL ${label} css is not in the fylgja.${label} layer`);
+			failed++;
+		}
+	}
+
 	const positions = order.map(([, at]) => at);
 	if (positions.every((at) => at >= 0) && positions.every((at, i) => i === 0 || at > positions[i - 1])) {
 		console.log("ok   autoInclude: tokens, base, utilities in order");
@@ -397,6 +406,7 @@ await fylgja({
 		"@fylgja/snap-slider",
 		"bootstrap",
 	],
+	layer: false,
 	markdown: false,
 	mdx: false,
 	sitemap: false,
@@ -448,6 +458,43 @@ if (viteWarnings.length === 1 && viteWarnings[0].includes("hovr")) {
 	console.log("ok   vite: the scroll marker pseudo-class warning is dropped, others stay");
 } else {
 	console.error(`FAIL vite: expected only the hovr warning, got ${JSON.stringify(viteWarnings)}`);
+	failed++;
+}
+
+// With a layer, every page imports one virtual stylesheet that puts each package in its sublayer.
+const layeredInjected = [];
+const layeredPlugins = [];
+await fylgja({
+	autoInclude: ["@fylgja/tokens", "@fylgja/base/index.css", "@fylgja/utilities"],
+	layer: "kit",
+	markdown: false,
+	mdx: false,
+	sitemap: false,
+}).hooks["astro:config:setup"]({
+	config: autoIncludeConfig,
+	updateConfig: (partial) => {
+		layeredPlugins.push(...(partial.vite?.plugins ?? []));
+		return autoIncludeConfig;
+	},
+	injectScript: (stage, content) => layeredInjected.push(content),
+	logger: { warn: () => {}, debug: () => {} },
+});
+
+const stylesPlugin = layeredPlugins.find((plugin) => plugin.name === "fylgja:layered-stylesheet");
+const stylesId = stylesPlugin?.resolveId("virtual:fylgja/styles.css");
+const layeredCss = stylesId ? stylesPlugin.load(stylesId) : "";
+const layerLines = layeredCss.split("\n");
+
+if (
+	JSON.stringify(layeredInjected) === JSON.stringify(['import "virtual:fylgja/styles.css";']) &&
+	layerLines[0] === "@layer kit.tokens, kit.base, kit.utilities;" &&
+	/^@import ".+tokens\/css\/index\.css" layer\(kit\.tokens\);$/.test(layerLines[1]) &&
+	/^@import ".+base\/index\.css" layer\(kit\.base\);$/.test(layerLines[2]) &&
+	/^@import ".+utilities\/.+\.css" layer\(kit\.utilities\);$/.test(layerLines[3])
+) {
+	console.log("ok   layer: one virtual stylesheet, each package in a named sublayer, order declared first");
+} else {
+	console.error(`FAIL layer: got ${JSON.stringify({ layeredInjected, layeredCss })}`);
 	failed++;
 }
 

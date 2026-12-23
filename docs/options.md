@@ -1,6 +1,6 @@
 # Options
 
-Every option takes `true`, `false`, or its own options object.
+Every option takes `true`, `false`, or its own options object, except `layer`, which takes a name or `false`.
 
 | Option        | Default | Does                                                                                     |
 | ------------- | ------- | ---------------------------------------------------------------------------------------- |
@@ -8,6 +8,7 @@ Every option takes `true`, `false`, or its own options object.
 | `mdx`         | `true`  | Adds [@astrojs/mdx](https://docs.astro.build/en/guides/integrations-guide/mdx/).         |
 | `sitemap`     | `true`  | Adds [@astrojs/sitemap](https://docs.astro.build/en/guides/integrations-guide/sitemap/). |
 | `autoInclude` | `true`  | Loads the stylesheet of the Fylgja packages that are installed, see [Styling](styling.md). |
+| `layer`       | `"fylgja"` | Cascade layer for those stylesheets, `false` for none, see [Cascade layers](styling.md#cascade-layers). |
 
 Under `markdown`;
 

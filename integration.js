@@ -26,6 +26,12 @@ const CSS_DEFAULTS = ["@fylgja/tokens", "@fylgja/base", "@fylgja/utilities"];
 
 const FYLGJA_SCOPE = "@fylgja/";
 
+const DEFAULT_LAYER = "fylgja";
+
+// Ends in `.css` so Vite runs it through its CSS pipeline like any other stylesheet.
+const STYLES_ID = "virtual:fylgja/styles.css";
+const RESOLVED_STYLES_ID = `\0${STYLES_ID}`;
+
 // Defaults for flags Astro leaves off, filled in only when the project has not named them.
 // `gfm` and `smartPunctuation` stay out of this, they are already on through the processor.
 const FEATURE_DEFAULTS = {
@@ -52,6 +58,8 @@ const FEATURE_DEFAULTS = {
  * @property {boolean|object} [sitemap] Adds `@astrojs/sitemap`, `false` to leave it out.
  * @property {boolean|string[]} [autoInclude] Fylgja packages to load the stylesheet of, `false` to
  *   load none. An array replaces the default list, in the order given.
+ * @property {string|false} [layer] Cascade layer the stylesheets go in, each package in a sublayer
+ *   of its own. Defaults to `fylgja`, `false` loads them unlayered.
  */
 
 /**
@@ -217,18 +225,25 @@ function stylesheetOf(require, name) {
 }
 
 /**
- * Loads the stylesheets of the Fylgja packages that are installed. Resolution runs against the
+ * @typedef {object} Stylesheet
+ * @property {string} specifier What the project would import, a package file like `@fylgja/base/index.css`.
+ * @property {string} path The file it resolves to in the project.
+ * @property {string} layer The sublayer it goes in, named after its package.
+ */
+
+/**
+ * Finds the stylesheets of the Fylgja packages that are installed. Resolution runs against the
  * project, not against this package, so a project controls which packages and versions it pulls in.
  * @param {import("astro").AstroConfig} config
  * @param {string[]} specifiers
- * @param {(stage: string, content: string) => void} injectScript
  * @param {import("astro").AstroIntegrationLogger} logger
- * @returns {void}
+ * @returns {Stylesheet[]}
  */
-function applyCss(config, specifiers, injectScript, logger) {
-	if (specifiers.length === 0) return;
+function resolveStylesheets(config, specifiers, logger) {
+	if (specifiers.length === 0) return [];
 
 	const require = createRequire(new URL("package.json", config.root));
+	const found = [];
 
 	for (const specifier of specifiers) {
 		// Loading a stylesheet is only automatic for Fylgja. Anything else stays the project's
@@ -253,16 +268,75 @@ function applyCss(config, specifiers, injectScript, logger) {
 			if (!stylesheet) continue;
 		}
 
+		let path;
 		try {
-			require.resolve(stylesheet);
+			path = require.resolve(stylesheet);
 		} catch {
 			logger.debug(`Skipped ${stylesheet}, it is not installed.`);
 			continue;
 		}
 
-		// `page-ssr` puts the import in every page, which is how Astro collects a stylesheet.
-		injectScript("page-ssr", `import ${JSON.stringify(stylesheet)};`);
+		const layer = stylesheet.slice(FYLGJA_SCOPE.length).split("/")[0];
+		found.push({ specifier: stylesheet, path, layer });
 	}
+
+	return found;
+}
+
+/**
+ * Builds the stylesheet that pulls every Fylgja stylesheet into its own sublayer. The order is
+ * declared up front, so it holds no matter in which order the bundler meets the imports.
+ * @param {Stylesheet[]} stylesheets
+ * @param {string} layer
+ * @returns {string}
+ */
+function layeredCss(stylesheets, layer) {
+	const layers = [...new Set(stylesheets.map((stylesheet) => `${layer}.${stylesheet.layer}`))];
+	const imports = stylesheets.map(
+		(stylesheet) => `@import ${JSON.stringify(stylesheet.path)} layer(${layer}.${stylesheet.layer});`,
+	);
+
+	return [`@layer ${layers.join(", ")};`, ...imports].join("\n");
+}
+
+/**
+ * A Vite plugin that serves the layered Fylgja stylesheet as a virtual module.
+ * @param {string} css
+ * @returns {import("vite").Plugin}
+ */
+function layeredStylesheet(css) {
+	return {
+		name: "fylgja:layered-stylesheet",
+		resolveId(id) {
+			if (id === STYLES_ID) return RESOLVED_STYLES_ID;
+		},
+		load(id) {
+			if (id === RESOLVED_STYLES_ID) return css;
+		},
+	};
+}
+
+/**
+ * Loads the Fylgja stylesheets on every page, in a cascade layer unless `layer` is false.
+ * @param {Stylesheet[]} stylesheets
+ * @param {string|false} layer
+ * @param {(partial: object) => void} merge
+ * @param {(stage: string, content: string) => void} injectScript
+ * @returns {void}
+ */
+function applyCss(stylesheets, layer, merge, injectScript) {
+	if (stylesheets.length === 0) return;
+
+	// `page-ssr` puts the import in every page, which is how Astro collects a stylesheet.
+	if (layer === false) {
+		for (const { specifier } of stylesheets) {
+			injectScript("page-ssr", `import ${JSON.stringify(specifier)};`);
+		}
+		return;
+	}
+
+	merge({ vite: { plugins: [layeredStylesheet(layeredCss(stylesheets, layer))] } });
+	injectScript("page-ssr", `import ${JSON.stringify(STYLES_ID)};`);
 }
 
 // Pseudo-classes from CSS Overflow 5 that Fylgja uses for scroll markers. Browsers support them,
@@ -302,6 +376,7 @@ function quietScrollMarkerWarnings() {
 export function fylgja(options = {}) {
 	const markdown = featureOptions(options.markdown);
 	const autoInclude = cssSpecifiers(options.autoInclude);
+	const layer = options.layer === false ? false : (options.layer ?? DEFAULT_LAYER);
 
 	return {
 		name: "@fylgja/astro",
@@ -323,7 +398,8 @@ export function fylgja(options = {}) {
 
 				await applyIntegrations(resolved, options, merge, logger);
 				if (markdown) applyMarkdown(resolved, markdown, logger);
-				applyCss(resolved, autoInclude, injectScript, logger);
+				const stylesheets = resolveStylesheets(resolved, autoInclude, logger);
+				applyCss(stylesheets, layer, merge, injectScript);
 			},
 		},
 	};
