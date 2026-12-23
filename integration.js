@@ -11,6 +11,10 @@ const SATTERI = "satteri";
 
 const MDX = "@astrojs/mdx";
 const SITEMAP = "@astrojs/sitemap";
+const SITEMAP_FILENAME_BASE = "sitemap";
+
+// Read by the Base layout, guarded with `typeof` so it still renders without this integration.
+const SITEMAP_DEFINE = "__FYLGJA_SITEMAP__";
 
 const SHIKI_DEFAULTS = {
 	defaultColor: false,
@@ -153,7 +157,7 @@ async function loadIntegration(name, option, logger) {
  * @param {FylgjaOptions} options
  * @param {(partial: object) => void} merge
  * @param {import("astro").AstroIntegrationLogger} logger
- * @returns {Promise<void>}
+ * @returns {Promise<object|null>} The options of the sitemap integration when this added it.
  */
 async function applyIntegrations(config, options, merge, logger) {
 	const present = new Set(config.integrations.map((integration) => integration.name));
@@ -166,16 +170,36 @@ async function applyIntegrations(config, options, merge, logger) {
 	}
 
 	const sitemap = featureOptions(options.sitemap);
+	let sitemapOptions = null;
 	if (sitemap && !present.has(SITEMAP)) {
 		if (config.site) {
 			const integration = await loadIntegration(SITEMAP, "sitemap", logger);
-			if (integration) added.push(integration(sitemap));
+			if (integration) {
+				added.push(integration(sitemap));
+				sitemapOptions = sitemap;
+			}
 		} else {
 			logger.warn("Sitemap was skipped, it needs the `site` option.");
 		}
 	}
 
 	if (added.length > 0) merge({ integrations: added });
+	return sitemapOptions;
+}
+
+/**
+ * Where the sitemap index ends up, or null when the final config builds none.
+ * @param {import("astro").AstroConfig} config
+ * @param {object|null} addedOptions The options this integration added the sitemap with.
+ * @returns {string|null}
+ */
+function sitemapHref(config, addedOptions) {
+	if (!config.site) return null;
+	if (!config.integrations.some((integration) => integration.name === SITEMAP)) return null;
+
+	const filenameBase = addedOptions?.filenameBase ?? SITEMAP_FILENAME_BASE;
+	const base = config.base.endsWith("/") ? config.base : `${config.base}/`;
+	return `${base}${filenameBase}-index.xml`;
 }
 
 /**
@@ -382,6 +406,9 @@ export function fylgja(options = {}) {
 	const autoInclude = cssSpecifiers(options.autoInclude);
 	const layer = options.layer === false ? false : (options.layer ?? DEFAULT_LAYER);
 
+	let sitemapOptions = null;
+	let sitemap = null;
+
 	return {
 		name: "@fylgja/astro",
 		hooks: {
@@ -400,11 +427,27 @@ export function fylgja(options = {}) {
 					merge({ markdown: { shikiConfig: SHIKI_DEFAULTS } });
 				}
 
-				await applyIntegrations(resolved, options, merge, logger);
+				sitemapOptions = await applyIntegrations(resolved, options, merge, logger);
 				if (markdown) applyMarkdown(resolved, markdown, logger);
 				const stylesheets = resolveStylesheets(resolved, autoInclude, logger);
 				applyCss(stylesheets, layer, merge, injectScript);
 				injectScript("page-ssr", `import ${JSON.stringify(THEME_CSS)};`);
+
+				// The define is read when Vite starts, after `astro:config:done`, so an integration
+				// that adds the sitemap later in setup is still seen.
+				merge({
+					vite: {
+						plugins: [
+							{
+								name: "fylgja:sitemap-define",
+								config: () => ({ define: { [SITEMAP_DEFINE]: JSON.stringify(sitemap) } }),
+							},
+						],
+					},
+				});
+			},
+			"astro:config:done"({ config }) {
+				sitemap = sitemapHref(config, sitemapOptions);
 			},
 		},
 	};
