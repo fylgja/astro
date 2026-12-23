@@ -118,26 +118,31 @@ const maskId = `theme-moon-${crypto.randomUUID().slice(0, 8)}`;
 			this.apply("auto", false);
 		};
 
+		listeners?: AbortController;
+
 		connectedCallback() {
+			this.listeners = new AbortController();
+			const { signal } = this.listeners;
 			this.control = this.querySelector("select, button")!;
 			this.sync();
 
 			if (this.control instanceof HTMLSelectElement) {
 				const select = this.control;
-				select.addEventListener("change", () => this.apply(select.value));
+				select.addEventListener("change", () => this.apply(select.value), { signal });
 			} else {
-				this.control.addEventListener("click", () => {
-					this.apply(this.control.getAttribute("aria-pressed") === "true" ? "light" : "dark");
-				});
-				darkScheme.addEventListener("change", this.followSystem);
+				this.control.addEventListener(
+					"click",
+					() => this.apply(this.control.getAttribute("aria-pressed") === "true" ? "light" : "dark"),
+					{ signal },
+				);
+				darkScheme.addEventListener("change", this.followSystem, { signal });
 			}
 
-			document.addEventListener(CHANGE, this.sync);
+			document.addEventListener(CHANGE, this.sync, { signal });
 		}
 
 		disconnectedCallback() {
-			darkScheme.removeEventListener("change", this.followSystem);
-			document.removeEventListener(CHANGE, this.sync);
+			this.listeners?.abort();
 		}
 
 		/**
