@@ -1,4 +1,6 @@
 ---
+import { uid } from "./uid.js";
+
 interface Props {
 	/** `select` offers every theme, `button` flips between light and dark with a sun and moon icon. */
 	variant?: "select" | "button";
@@ -27,7 +29,7 @@ const stroke = {
 	"stroke-linecap": "round",
 	"stroke-linejoin": "round",
 };
-const maskId = `theme-moon-${crypto.randomUUID().slice(0, 8)}`;
+const maskId = uid(Astro.locals, "theme-moon");
 ---
 
 <fylgja-theme-toggle data-storage-key={storageKey}>

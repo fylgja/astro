@@ -20,6 +20,10 @@ Most components use the markup of [Fylgja UI](https://fylgja.dev/ui/), so they a
 [`autoInclude`](../styling.md) loads when they are installed. Their Fylgja UI page covers the
 markup, the accessibility and the CSS, these pages cover the Astro props.
 
+Components that need an id, to tie a button to its dialog or a tab to its panel, generate one
+from their props. It is unique on the page and the same in every build, so a rebuild leaves the
+HTML alone. Pass an `id` where a component takes one to pick your own.
+
 | Component                         | Does                                                          | Fylgja UI                                                     |
 | --------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
 | [Accordion](accordion.md)         | Details that open one at a time, and a FAQ.                   | [Accordion](https://fylgja.dev/ui/data-display/accordion/)    |

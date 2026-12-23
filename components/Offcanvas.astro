@@ -1,4 +1,6 @@
 ---
+import { uid } from "./uid.js";
+
 interface Props {
 	/** The heading of the panel, also its accessible name. */
 	title: string;
@@ -20,7 +22,7 @@ const {
 	side = "end",
 	closedby = "any",
 	closeLabel = "Close",
-	id = `offcanvas-${crypto.randomUUID()}`,
+	id = uid(Astro.locals, "offcanvas", title),
 	class: className,
 	style,
 } = Astro.props;

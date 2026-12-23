@@ -2,6 +2,8 @@
 import { Image, getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 
+import { uid } from "./uid.js";
+
 type ImageSource = ImageMetadata | string;
 export type CollectionView = "drawer" | "grid" | "list";
 
@@ -88,7 +90,7 @@ const SORTERS: Record<CollectionSort["value"], (a: CollectionItem, b: Collection
 
 const sortedItems = items.toSorted(SORTERS[sorts[0]?.value ?? "title"]);
 const tags = [...new Set(items.flatMap((item) => item.tags ?? []))].sort();
-const dialogId = `collection-${crypto.randomUUID()}`;
+const dialogId = uid(Astro.locals, "collection", items.map((item) => item.title));
 
 /**
  * @param total
