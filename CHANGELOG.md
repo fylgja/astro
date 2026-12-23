@@ -6,7 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-[unreleased]: https://github.com/fylgja/astro/compare/0.2.0...HEAD
+[unreleased]: https://github.com/fylgja/astro/compare/0.3.0...HEAD
+
+## 0.3.0 - 2026-12-23
+[0.3.0]: https://github.com/fylgja/astro/compare/0.2.0...0.3.0
+
+### Added
+
+- Toc takes a `label` slot to replace the title text (for an icon next to it), `summaryClass` to
+  style the summary of a collapsible list (like `btn w-full`), `indent` for nested lists and
+  `style` on the `nav`.
+
+### Changed
+
+- The `autoInclude` stylesheets load in the shared `theme`, `base`, `components` and `utilities`
+  layers instead of sublayers of `fylgja`. `@fylgja/tokens` goes in `theme`, `@fylgja/base` in
+  `base`, `@fylgja/utilities` in `utilities` and every other package in `components`, so the
+  order of `autoInclude` no longer decides the cascade.
+- **Breaking:** `layer` is a boolean now. The string form from 0.2.0, which renamed the layer, is
+  gone. `layer: false` still loads the stylesheets unlayered.
+- The ThemeToggle and the Head restore script store the theme under `theme-preference` instead
+  of `fylgja-theme`. A project that relied on the old default loses the stored choice once.
+
+### Fixed
+
+- The `color-scheme` meta reads `light dark`. It was `light-dark`, which browsers ignore.
+- The `button` ThemeToggle no longer shows a pressed background in dark mode.
 
 ## 0.2.0 - 2026-12-23
 [0.2.0]: https://github.com/fylgja/astro/compare/0.1.0...0.2.0
