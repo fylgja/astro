@@ -350,11 +350,16 @@ if (!href) {
 		}
 	}
 
-	for (const label of ["tokens", "base", "utilities"]) {
-		if (css.includes(`@layer fylgja.${label}`)) {
-			console.log(`ok   autoInclude: ${label} sits in the fylgja.${label} layer`);
+	for (const [label, layer] of [
+		["tokens", "theme"],
+		["base", "base"],
+		["card", "components"],
+		["utilities", "utilities"],
+	]) {
+		if (css.includes(`@layer ${layer}`)) {
+			console.log(`ok   autoInclude: ${label} sits in the ${layer} layer`);
 		} else {
-			console.error(`FAIL ${label} css is not in the fylgja.${label} layer`);
+			console.error(`FAIL ${label} css is not in the ${layer} layer`);
 			failed++;
 		}
 	}
@@ -612,12 +617,11 @@ if (viteWarnings.length === 1 && viteWarnings[0].includes("hovr")) {
 	failed++;
 }
 
-// With a layer, every page imports one virtual stylesheet that puts each package in its sublayer.
+// With layers, every page imports one virtual stylesheet that maps each package to its layer.
 const layeredInjected = [];
 const layeredPlugins = [];
 await fylgja({
-	autoInclude: ["@fylgja/tokens", "@fylgja/base/index.css", "@fylgja/utilities"],
-	layer: "kit",
+	autoInclude: ["@fylgja/tokens", "@fylgja/base/index.css", "@fylgja/card", "@fylgja/utilities"],
 	markdown: false,
 	mdx: false,
 	sitemap: false,
@@ -639,15 +643,15 @@ const layerLines = layeredCss.split("\n");
 if (
 	JSON.stringify(layeredInjected.filter((line) => line !== THEME_CSS)) ===
 		JSON.stringify(['import "virtual:fylgja/styles.css";']) &&
-	layerLines[0] === "@layer kit.tokens, kit.base, kit.utilities;" &&
-	/^@import ".+tokens\/css\/index\.css" layer\(kit\.tokens\);$/.test(layerLines[1]) &&
-	/^@import ".+base\/index\.css" layer\(kit\.base\);$/.test(layerLines[2]) &&
-	/^@import ".+utilities\/.+\.css" layer\(kit\.utilities\);$/.test(layerLines[3])
+	layerLines[0] === "@layer theme, base, components, utilities;" &&
+	/^@import ".+tokens\/css\/index\.css" layer\(theme\);$/.test(layerLines[1]) &&
+	/^@import ".+base\/index\.css" layer\(base\);$/.test(layerLines[2]) &&
+	/^@import ".+card\/.+\.css" layer\(components\);$/.test(layerLines[3]) &&
+	/^@import ".+utilities\/.+\.css" layer\(utilities\);$/.test(layerLines[4])
 ) {
-	console.log("ok   layer: one virtual stylesheet, each package in a named sublayer, order declared first");
+	console.log("ok   layer: one virtual stylesheet, packages mapped to theme, base, components, utilities");
 } else {
 	console.error(`FAIL layer: got ${JSON.stringify({ layeredInjected, layeredCss })}`);
-	failed++;
 	failed++;
 }
 

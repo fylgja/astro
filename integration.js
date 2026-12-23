@@ -34,7 +34,15 @@ const FYLGJA_SCOPE = "@fylgja/";
 // pages without a ThemeToggle.
 const THEME_CSS = "@fylgja/astro/components/theme.css";
 
-const DEFAULT_LAYER = "fylgja";
+// The layer order most CSS tools share, so a project can add its own rules to the same names.
+const LAYERS = ["theme", "base", "components", "utilities"];
+
+// Every other Fylgja package is a component.
+const PACKAGE_LAYERS = {
+	"@fylgja/tokens": "theme",
+	"@fylgja/base": "base",
+	"@fylgja/utilities": "utilities",
+};
 
 // Ends in `.css` so Vite runs it through its CSS pipeline like any other stylesheet.
 const STYLES_ID = "virtual:fylgja/styles.css";
@@ -66,8 +74,8 @@ const FEATURE_DEFAULTS = {
  * @property {boolean|object} [sitemap] Adds `@astrojs/sitemap`, `false` to leave it out.
  * @property {boolean|string[]} [autoInclude] Fylgja packages to load the stylesheet of, `false` to
  *   load none. An array replaces the default list, in the order given.
- * @property {string|false} [layer] Cascade layer the stylesheets go in, each package in a sublayer
- *   of its own. Defaults to `fylgja`, `false` loads them unlayered.
+ * @property {boolean} [layer] Loads the stylesheets in the `theme`, `base`, `components` and
+ *   `utilities` cascade layers, `false` loads them unlayered.
  */
 
 /**
@@ -256,7 +264,7 @@ function stylesheetOf(require, name) {
  * @typedef {object} Stylesheet
  * @property {string} specifier What the project would import, a package file like `@fylgja/base/index.css`.
  * @property {string} path The file it resolves to in the project.
- * @property {string} layer The sublayer it goes in, named after its package.
+ * @property {string} layer The cascade layer it goes in, picked by its package.
  */
 
 /**
@@ -304,27 +312,26 @@ function resolveStylesheets(config, specifiers, logger) {
 			continue;
 		}
 
-		const layer = stylesheet.slice(FYLGJA_SCOPE.length).split("/")[0];
-		found.push({ specifier: stylesheet, path, layer });
+		const packageName = stylesheet.split("/").slice(0, 2).join("/");
+		found.push({ specifier: stylesheet, path, layer: PACKAGE_LAYERS[packageName] ?? "components" });
 	}
 
 	return found;
 }
 
 /**
- * Builds the stylesheet that pulls every Fylgja stylesheet into its own sublayer. The order is
- * declared up front, so it holds no matter in which order the bundler meets the imports.
+ * Builds the stylesheet that pulls every Fylgja stylesheet into its cascade layer. All four layers
+ * are declared up front, so the order holds no matter which packages are installed or in which
+ * order the bundler meets the imports.
  * @param {Stylesheet[]} stylesheets
- * @param {string} layer
  * @returns {string}
  */
-function layeredCss(stylesheets, layer) {
-	const layers = [...new Set(stylesheets.map((stylesheet) => `${layer}.${stylesheet.layer}`))];
+function layeredCss(stylesheets) {
 	const imports = stylesheets.map(
-		(stylesheet) => `@import ${JSON.stringify(stylesheet.path)} layer(${layer}.${stylesheet.layer});`,
+		(stylesheet) => `@import ${JSON.stringify(stylesheet.path)} layer(${stylesheet.layer});`,
 	);
 
-	return [`@layer ${layers.join(", ")};`, ...imports].join("\n");
+	return [`@layer ${LAYERS.join(", ")};`, ...imports].join("\n");
 }
 
 /**
@@ -347,7 +354,7 @@ function layeredStylesheet(css) {
 /**
  * Loads the Fylgja stylesheets on every page, in a cascade layer unless `layer` is false.
  * @param {Stylesheet[]} stylesheets
- * @param {string|false} layer
+ * @param {boolean} layer
  * @param {(partial: object) => void} merge
  * @param {(stage: string, content: string) => void} injectScript
  * @returns {void}
@@ -363,7 +370,7 @@ function applyCss(stylesheets, layer, merge, injectScript) {
 		return;
 	}
 
-	merge({ vite: { plugins: [layeredStylesheet(layeredCss(stylesheets, layer))] } });
+	merge({ vite: { plugins: [layeredStylesheet(layeredCss(stylesheets))] } });
 	injectScript("page-ssr", `import ${JSON.stringify(STYLES_ID)};`);
 }
 
@@ -404,7 +411,7 @@ function quietScrollMarkerWarnings() {
 export function fylgja(options = {}) {
 	const markdown = featureOptions(options.markdown);
 	const autoInclude = cssSpecifiers(options.autoInclude);
-	const layer = options.layer === false ? false : (options.layer ?? DEFAULT_LAYER);
+	const layer = options.layer !== false;
 
 	let sitemapOptions = null;
 	let sitemap = null;

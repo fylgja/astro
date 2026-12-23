@@ -29,9 +29,9 @@ sits in the cascade.
 
 ## Choosing the packages
 
-Pass an array to replace the list, in the order given. This is also how you add the
-[Fylgja component packages](https://fylgja.dev/library/components/), keep `@fylgja/utilities`
-last.
+Pass an array to replace the list. This is also how you add the
+[Fylgja component packages](https://fylgja.dev/library/components/). Each package lands in its
+[cascade layer](#cascade-layers), so the order of the list does not matter.
 
 ```js
 fylgja({
@@ -52,43 +52,41 @@ Use `autoInclude: false` to load none of them and handle the stylesheet yourself
 
 ## Cascade layers
 
-Every stylesheet goes in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer),
-each package in a sublayer of `fylgja` named after it. The order is declared before anything
-loads, so it is the order of `autoInclude` and nothing else.
+Every stylesheet goes in one of four [cascade layers](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer),
+the same names most CSS tools use. Their order is declared before anything loads.
 
 ```css
-@layer fylgja.tokens, fylgja.base, fylgja.utilities;
+@layer theme, base, components, utilities;
 ```
+
+| Layer        | Packages                                                       |
+| ------------ | -------------------------------------------------------------- |
+| `theme`      | `@fylgja/tokens`                                               |
+| `base`       | `@fylgja/base`                                                 |
+| `components` | Every other Fylgja package, like `@fylgja/card` or `@fylgja/callout` |
+| `utilities`  | `@fylgja/utilities`                                            |
+
+Because the mapping is fixed, the order of `autoInclude` no longer decides the cascade. A
+component package listed after `@fylgja/utilities` still loses to a utility class.
 
 Styles outside a layer always win over styles in one, so your own CSS overrides Fylgja without
-having to match its specificity, and without depending on the order the stylesheets end up in.
-That includes `@fylgja/utilities`. If a utility class has to beat your styles, put those styles
-in a layer of their own and declare the order yourself.
+having to match its specificity. That includes the utilities. To keep a utility class winning
+over your styles, write them in one of the layers before it.
 
 ```css
-@layer fylgja, site;
-
-@layer site {
-	a {
-		color: var(--color-accent);
+@layer components {
+	.site-header {
+		padding-block: var(--size-4);
 	}
 }
 ```
 
-Add styles at the level of a package by writing them in its sublayer. A rule in `fylgja.base`
-comes after the base styles and still loses to the utilities.
+A rule in a layer comes after the Fylgja rules in that layer, so `@layer base { h1 { ... } }`
+overrides the base styles and still loses to the components and utilities.
 
-```css
-@layer fylgja.base {
-	h1 {
-		text-wrap: balance;
-	}
-}
-```
-
-Use `layer` to pick another name, or `layer: false` to load the stylesheets unlayered. Unlayered,
-they are injected before your own styles, so your CSS still wins when the specificity is equal.
+Use `layer: false` to load the stylesheets unlayered. They are then injected before your own
+styles, in the order of `autoInclude`, so your CSS wins when the specificity is equal.
 
 ```js
-fylgja({ layer: "vendor" });
+fylgja({ layer: false });
 ```
