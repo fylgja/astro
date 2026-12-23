@@ -125,7 +125,7 @@ import { Head } from "@fylgja/astro/components";
 | `favicon`, `icon`, `appleIcon`   | `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png` | Icons, pass `false` to leave one out.                      |
 | `manifest`, `sitemap`, `rss`     |                                                         | Linked when given.                                         |
 | `fediverse`                      |                                                         | `fediverse:creator` attribution.                           |
-| `colorScheme`                    | `"light-dark"`                                          | The `color-scheme` meta.                                   |
+| `colorScheme`                    | `"light-dark"`                                          | The `color-scheme` meta, `light-dark` writes `light dark`. |
 | `themeColor`, `themeColorDark`   |                                                         | Theme color, the dark one behind a media query.            |
 | `themeStorageKey`                | `"theme-preference"`                                        | Restores the theme of the [ThemeToggle](components/theme-toggle.md), `false` to leave it out. |
 

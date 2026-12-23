@@ -32,6 +32,7 @@ const checks = [
 			["no og:locale for a language without a region", /^(?![\s\S]*og:locale)/],
 			["sitemap linked when the integration is present", '<link rel="sitemap" href="/sitemap-index.xml">'],
 			["theme restore survives a blocked localStorage", /data-key="theme-preference">\{try\{.*\}catch\{\}\}<\/script>/],
+			["color-scheme meta lists both schemes", /<meta name="color-scheme" content="light dark">/],
 			["theme init script in the head", /<head>.*data-key="theme-preference".*<\/head>/s],
 			["no breadcrumbs on the home page", /^(?![\s\S]*class="breadcrumbs")/],
 		],
