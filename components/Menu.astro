@@ -1,6 +1,8 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
+import { uid } from "./uid.js";
+
 export interface MenuItem {
 	label: string;
 	/** Renders a link. Without it the item is a button. */
@@ -30,7 +32,7 @@ const {
 	label,
 	items = [],
 	position,
-	id = `menu-${crypto.randomUUID()}`,
+	id = uid(Astro.locals, "menu", label),
 	class: className,
 	style,
 } = Astro.props;

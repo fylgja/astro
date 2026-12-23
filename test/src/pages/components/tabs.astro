@@ -9,7 +9,7 @@ import { headingsOf } from "../../site";
 <Docs
 	title="Tabs"
 	description="Tabs with a panel each, with keyboard support."
-	headings={headingsOf(["Horizontal", "Vertical"])}
+	headings={headingsOf(["Horizontal", "Vertical", "Synced and remembered", "Selected out of range"])}
 >
 	<h1>Tabs</h1>
 
@@ -48,6 +48,52 @@ import { headingsOf } from "../../site";
 		>
 			<p slot="profile">Your name, photo and bio as other people see them.</p>
 			<p slot="security">Change your password and manage signed in devices.</p>
+		</Tabs>
+	</Demo>
+	<Demo
+		title="Synced and remembered"
+		code={`<Tabs label="Install with" group="package-manager" persist items={[{ label: "npm" }, { label: "pnpm" }, { label: "Yarn" }]}>
+	<pre slot="npm"><code>npm install @fylgja/astro</code></pre>
+	...
+</Tabs>`}
+	>
+		<p slot="intro">
+			Both share the <code>package-manager</code> group, so picking one flips the other. They match on
+			the tab value, so the order and the labels can differ. <code>persist</code> keeps the choice for the next visit.
+		</p>
+		<Tabs
+			label="Install with"
+			group="package-manager"
+			persist
+			items={[{ label: "npm" }, { label: "pnpm" }, { label: "Yarn" }]}
+		>
+			<pre slot="npm"><code>npm install @fylgja/astro</code></pre>
+			<pre slot="pnpm"><code>pnpm add @fylgja/astro</code></pre>
+			<pre slot="yarn"><code>yarn add @fylgja/astro</code></pre>
+		</Tabs>
+		<Tabs
+			label="Add the base styles with"
+			group="package-manager"
+			persist
+			items={[{ label: "Yarn classic", slot: "yarn", value: "yarn" }, { label: "npm" }, { label: "pnpm" }]}
+			selected={1}
+		>
+			<pre slot="yarn"><code>yarn add @fylgja/base</code></pre>
+			<pre slot="npm"><code>npm install @fylgja/base</code></pre>
+			<pre slot="pnpm"><code>pnpm add @fylgja/base</code></pre>
+		</Tabs>
+	</Demo>
+
+	<Demo
+		title="Selected out of range"
+		code={`<Tabs label="Clamped" selected={9} items={[{ label: "First" }, { label: "Last" }]}>
+	...
+</Tabs>`}
+	>
+		<p slot="intro">A <code>selected</code> past the end falls back to the last tab.</p>
+		<Tabs label="Clamped" selected={9} items={[{ label: "First" }, { label: "Last" }]}>
+			<p slot="first">The first panel.</p>
+			<p slot="last">The last panel, selected because there is no tenth tab.</p>
 		</Tabs>
 	</Demo>
 </Docs>

@@ -1,4 +1,6 @@
 ---
+import { uid } from "./uid.js";
+
 interface Props {
 	/** The heading of the dialog, also its accessible name. */
 	title: string;
@@ -17,7 +19,7 @@ const {
 	label = title,
 	closedby = "any",
 	closeLabel = "Close",
-	id = `modal-${crypto.randomUUID()}`,
+	id = uid(Astro.locals, "modal", title),
 	class: className,
 	style,
 } = Astro.props;

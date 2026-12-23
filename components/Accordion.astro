@@ -1,5 +1,6 @@
 ---
 import Schema from "./Schema.astro";
+import { uid } from "./uid.js";
 
 export interface AccordionItem {
 	summary: string;
@@ -19,7 +20,7 @@ interface Props {
 
 const { items, exclusive = true, schema = false, class: className } = Astro.props;
 
-const name = exclusive ? `accordion-${crypto.randomUUID()}` : undefined;
+const name = exclusive ? uid(Astro.locals, "accordion", items.map((item) => item.summary)) : undefined;
 
 const data = {
 	"@context": "https://schema.org",
