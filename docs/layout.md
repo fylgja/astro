@@ -127,7 +127,7 @@ import { Head } from "@fylgja/astro/components";
 | `fediverse`                      |                                                         | `fediverse:creator` attribution.                           |
 | `colorScheme`                    | `"light-dark"`                                          | The `color-scheme` meta.                                   |
 | `themeColor`, `themeColorDark`   |                                                         | Theme color, the dark one behind a media query.            |
-| `themeStorageKey`                | `"fylgja-theme"`                                        | Restores the theme of the [ThemeToggle](components/theme-toggle.md), `false` to leave it out. |
+| `themeStorageKey`                | `"theme-preference"`                                        | Restores the theme of the [ThemeToggle](components/theme-toggle.md), `false` to leave it out. |
 
 `canonical` takes a `URL` or a string. A relative string is resolved against `site`, or the page
 URL when there is no `site`. With `canonical={false}`, `og:url` falls back to the page URL. The

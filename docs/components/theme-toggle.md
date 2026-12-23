@@ -18,7 +18,7 @@ follows the system again. The `select` variant offers `auto` next to every theme
 | `themes`     | `{ light: "Light", dark: "Dark" }` | The themes besides `auto`, for the select.   |
 | `autoLabel`  | `"Auto"`                           | The option that follows the system.          |
 | `label`      | `"Color scheme"`, `"Dark mode"`    | The accessible name of the select or button. |
-| `storageKey` | `"fylgja-theme"`                   | The `localStorage` key.                      |
+| `storageKey` | `"theme-preference"`                   | The `localStorage` key.                      |
 | `class`      |                                    | Class on the control.                        |
 
 [`Head`](../layout.md#head) restores the stored theme before the first paint, so a page never
