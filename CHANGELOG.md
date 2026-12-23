@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 [unreleased]: https://github.com/fylgja/astro/compare/0.1.0...HEAD
 
+### Fixed
+
+- `@astrojs/mdx` and `@astrojs/sitemap` are peer dependencies now, so a project on a newer
+  version no longer gets a second copy installed next to its own.
+
 ## 0.1.0 - 2026-12-07
 
 Initial Release 🎉

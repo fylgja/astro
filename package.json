@@ -76,11 +76,9 @@
 		"mdast",
 		"hast"
 	],
-	"dependencies": {
-		"@astrojs/mdx": "^7.0.5",
-		"@astrojs/sitemap": "^3.7.3"
-	},
 	"peerDependencies": {
+		"@astrojs/mdx": "^7.0.5 || ^8.0.0",
+		"@astrojs/sitemap": "^3.7.3",
 		"@fylgja/base": "*",
 		"@fylgja/breadcrumbs": "*",
 		"@fylgja/input-group": "*",
