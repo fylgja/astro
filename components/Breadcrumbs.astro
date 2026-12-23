@@ -35,10 +35,12 @@ const {
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+// `build.format: "file"` puts the extension in the URL, `index.html` is the folder it sits in.
 const segments = Astro.url.pathname
 	.slice(base.length)
 	.split("/")
-	.filter((segment) => segment && !segment.endsWith(".html"));
+	.map((segment) => (segment === "index.html" ? "" : segment.replace(/\.html$/, "")))
+	.filter(Boolean);
 
 /**
  * @param path The path after the base, without slashes around it.
@@ -62,7 +64,8 @@ const crumbs = items ?? [
 	{ label: homeLabel, href: toHref("") },
 	...segments.map((segment, index) => ({
 		label: toLabel(segment),
-		href: toHref(segments.slice(0, index + 1).join("/")),
+		// The current page links to its own URL, which keeps the extension a built path can have.
+		href: index === segments.length - 1 ? Astro.url.pathname : toHref(segments.slice(0, index + 1).join("/")),
 	})),
 ];
 

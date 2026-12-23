@@ -139,6 +139,15 @@ const checks = [
 		],
 	},
 	{
+		file: "components/breadcrumbs/intro.html/index.html",
+		expect: [
+			[
+				"an html extension is stripped, not dropped",
+				/href="\/components\/breadcrumbs\/">Breadcrumbs<.*href="\/components\/breadcrumbs\/intro.html\/" aria-current="page">Intro</s,
+			],
+		],
+	},
+	{
 		file: "components/toc/index.html",
 		expect: [
 			["toc nesting", /href="#intro">Intro<\/a><ul[^>]*><li[^>]*><a href="#details">/],
