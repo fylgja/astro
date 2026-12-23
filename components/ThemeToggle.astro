@@ -179,6 +179,11 @@ const maskId = uid(Astro.locals, "theme-moon");
 		transform-origin: center;
 	}
 
+	/* The icon already shows the state, a pressed background would read as a stuck button. */
+	.theme-button[aria-pressed="true"]:not(:active) {
+		--btn-active-bg: var(--btn-bg, transparent);
+	}
+
 	.theme-button:is(:hover, :focus-visible) {
 		& .sun-beams {
 			transform: rotate(20deg);
