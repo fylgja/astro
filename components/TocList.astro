@@ -9,7 +9,7 @@ interface Props {
 const { entries, nested = false } = Astro.props;
 ---
 
-<ul style={nested ? "--px: 1rem 0" : undefined}>
+<ul style={nested ? "--px: var(--toc-indent, 1rem) 0" : undefined}>
 	{
 		entries.map((entry) => (
 			<li>
