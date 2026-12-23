@@ -118,6 +118,24 @@ function applyMarkdown(config, options, logger) {
 }
 
 /**
+ * Imports an Astro integration the project provides as a peer dependency.
+ * @param {string} name Package name of the integration.
+ * @param {string} option The Fylgja option that turns it off.
+ * @param {import("astro").AstroIntegrationLogger} logger
+ * @returns {Promise<((options: object) => import("astro").AstroIntegration)|null>}
+ */
+async function loadIntegration(name, option, logger) {
+	try {
+		const { default: integration } = await import(name);
+		return integration;
+	} catch (error) {
+		if (error?.code !== "ERR_MODULE_NOT_FOUND" || !error.message.includes(name)) throw error;
+		logger.warn(`${name} was skipped, it is not installed. Install it, or set \`${option}: false\`.`);
+		return null;
+	}
+}
+
+/**
  * Adds the Astro integrations a Fylgja site runs, unless the project added them itself.
  * @param {import("astro").AstroConfig} config
  * @param {FylgjaOptions} options
@@ -131,15 +149,15 @@ async function applyIntegrations(config, options, merge, logger) {
 
 	const mdx = featureOptions(options.mdx);
 	if (mdx && !present.has(MDX)) {
-		const { default: integration } = await import(MDX);
-		added.push(integration(mdx));
+		const integration = await loadIntegration(MDX, "mdx", logger);
+		if (integration) added.push(integration(mdx));
 	}
 
 	const sitemap = featureOptions(options.sitemap);
 	if (sitemap && !present.has(SITEMAP)) {
 		if (config.site) {
-			const { default: integration } = await import(SITEMAP);
-			added.push(integration(sitemap));
+			const integration = await loadIntegration(SITEMAP, "sitemap", logger);
+			if (integration) added.push(integration(sitemap));
 		} else {
 			logger.warn("Sitemap was skipped, it needs the `site` option.");
 		}

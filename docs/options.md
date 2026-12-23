@@ -35,6 +35,8 @@ The integration never overrules the project.
 - The code block themes and the Markdown features are only defaults. Name them in your own Astro
   config and yours are used instead, the same as any other Astro setting.
 - Add `mdx()` or `sitemap()` to `integrations` yourself and it is not added twice.
+- `@astrojs/mdx` and `@astrojs/sitemap` are peer dependencies, so the version your project installs
+  is the one that runs. npm installs them for you when they are missing.
 - `sitemap` is skipped with a warning when `site` is not set, since it cannot do anything without it.
 - If `markdown.processor` is not Sätteri the plugins are skipped with a warning, the rest still
   applies, see below.
