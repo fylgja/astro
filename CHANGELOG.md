@@ -6,17 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-[unreleased]: https://github.com/fylgja/astro/compare/0.1.0...HEAD
+[unreleased]: https://github.com/fylgja/astro/compare/0.2.0...HEAD
+
+## 0.2.0 - 2026-12-23
+[0.2.0]: https://github.com/fylgja/astro/compare/0.1.0...0.2.0
 
 ### Added
 
 - The `layer` option, to rename the cascade layer or turn it off.
+- Tabs take a `group`, so every Tabs on the page with the same group switches together, matched
+  by the new `value` on each tab. `persist` remembers the choice in `localStorage` (`true` or
+  `"local"`) or `sessionStorage` (`"session"`).
+- Head props `author` (separate from `publisher`), `imageAlt`, `locale`, `twitterCard` and
+  `twitterSite`. An `ImageMetadata` image also sets `og:image:width` and `og:image:height`.
+- Base forwards every Head prop, and takes `main`, `mainId` and `container` to shape or drop the
+  `<main>` element.
+- `Collection` is exported from `@fylgja/astro/components`.
 
 ### Changed
 
 - The stylesheets from `autoInclude` load in cascade layers, each package in a sublayer of
   `fylgja` (`fylgja.tokens`, `fylgja.base`, ...). Your unlayered CSS now always wins over them,
   whatever the specificity. Set `layer: false` for the old behavior.
+- Generated ids are stable between builds instead of random, so a rebuild no longer changes the
+  HTML of every page. The Tabs ids changed format, from `tab-<uuid>-0` to `tabs-<hash>-tab-0`.
+- Head `canonical` accepts a string or `false`, and `og:url` follows it. `og:image` resolves
+  against `site`. `twitter:card` is always set.
+- Base links the sitemap only when `@astrojs/sitemap` is in the config, not whenever `site` is set.
+- A single Share item uses its own label, a lone copy button reads "Copy link", and Share renders
+  nothing when it has no items.
 
 ### Fixed
 
@@ -25,6 +43,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Lightning CSS warning for `:target-current`, `:target-before` and `:target-after` is no
   longer printed on every build. Browsers support these scroll marker pseudo-classes, Lightning
   CSS does not know them yet but keeps the rule.
+- The `color-scheme` of a stored theme applies on every page, not only on pages with a ThemeToggle.
+- The ThemeToggle and Share elements no longer add their listeners twice when moved in the DOM.
+- The Share email body no longer starts with two blank lines when there is no `text`.
+- Breadcrumbs strip `.html` from a segment instead of dropping it, so `build.format: "file"`
+  keeps the last crumb.
+- The Head theme script survives a blocked `localStorage`, like in a sandboxed iframe.
+- An out of range `selected` on Tabs falls back to a valid tab instead of hiding every panel.
+- SkipLink hides with `clip-path` instead of the deprecated `clip`.
 
 ## 0.1.0 - 2026-12-07
 
