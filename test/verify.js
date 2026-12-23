@@ -27,6 +27,11 @@ const checks = [
 			["open graph from Head", '<meta property="og:site_name" content="Fylgja Astro">'],
 			["canonical from Head", '<link rel="canonical" href="https://example.com/">'],
 			["lang and dir", '<html lang="en" dir="ltr" data-theme="auto">'],
+			["og:url follows the canonical", '<meta property="og:url" content="https://example.com/">'],
+			["summary card without an image", '<meta name="twitter:card" content="summary">'],
+			["no og:locale for a language without a region", /^(?![\s\S]*og:locale)/],
+			["sitemap linked when the integration is present", '<link rel="sitemap" href="/sitemap-index.xml">'],
+			["theme restore survives a blocked localStorage", /data-key="fylgja-theme">\{try\{.*\}catch\{\}\}<\/script>/],
 			["theme init script in the head", /<head>.*data-key="fylgja-theme".*<\/head>/s],
 			["no breadcrumbs on the home page", /^(?![\s\S]*class="breadcrumbs")/],
 		],
@@ -259,6 +264,36 @@ const checks = [
 				"description from frontmatter",
 				'<meta name="description" content="A Markdown page that opts into the packaged layout.">',
 			],
+			["author from frontmatter", '<meta name="author" content="Jane Doe">'],
+			["page type from frontmatter", '<meta property="og:type" content="article">'],
+		],
+	},
+	{
+		file: "layout/head/index.html",
+		expect: [
+			["a string canonical is resolved against site", '<link rel="canonical" href="https://example.com/layout/canonical-target/">'],
+			["og:url uses the canonical", '<meta property="og:url" content="https://example.com/layout/canonical-target/">'],
+			["og:locale from lang", '<meta property="og:locale" content="nl_NL">'],
+			["lang on html", '<html lang="nl-NL"'],
+			["forwarded page type", '<meta property="og:type" content="article">'],
+			["absolute image url", /<meta property="og:image" content="https:\/\/example.com\/_astro\/pixel\.[^"]+\.png">/],
+			["image width from ImageMetadata", '<meta property="og:image:width" content="1">'],
+			["image height from ImageMetadata", '<meta property="og:image:height" content="1">'],
+			["image alt", '<meta property="og:image:alt" content="A single pixel">'],
+			["large card with an image", '<meta name="twitter:card" content="summary_large_image">'],
+			["twitter site", '<meta name="twitter:site" content="@fylgja">'],
+			["author separate from publisher", /<meta name="publisher" content="Fylgja">\s*<meta name="author" content="Jane Doe">/],
+			["custom main id without the container", /<main id="content"(?! class)/],
+		],
+	},
+	{
+		file: "layout/own-main/index.html",
+		expect: [
+			["no main from the layout", /<body>\s*<div class="container">\s*<main id="own-main">/],
+			["only one main", /^(?![\s\S]*<main[\s\S]*<main)/],
+			["canonical left out", /^(?![\s\S]*rel="canonical")/],
+			["og:url falls back to the page", '<meta property="og:url" content="https://example.com/layout/own-main/">'],
+			["sitemap opted out", /^(?![\s\S]*rel="sitemap")/],
 		],
 	},
 	{
@@ -388,7 +423,7 @@ async function resolveMarkdown(markdownConfig) {
 			if (!partial.markdown) return resolved;
 			resolved = {
 				...resolved,
-				markdown: { ...resolved.markdown, shikiConfig: { ...resolved.markdown.shikiConfig, ...partial.markdown.shikiConfig } },
+				markdown: { ...resolved.markdown, shikiConfig: { ...resolved.markdown.shikiConfig, ...partial.markdown?.shikiConfig } },
 			};
 			return resolved;
 		},
@@ -613,6 +648,68 @@ if (
 } else {
 	console.error(`FAIL layer: got ${JSON.stringify({ layeredInjected, layeredCss })}`);
 	failed++;
+	failed++;
+}
+
+// The Base layout links the sitemap from a define, which has to follow the final integrations.
+/**
+ * Runs the setup and done hooks against a fake config.
+ * @param {object} options Options for the Fylgja integration.
+ * @param {object} config Overrides for the fake config.
+ * @returns {Promise<string>} The value the define would replace the global with.
+ */
+async function sitemapDefine(options, config) {
+	const base = {
+		site: "https://example.com",
+		base: "/",
+		root: new URL("./", import.meta.url),
+		srcDir: new URL("src/", import.meta.url),
+		integrations: [],
+		markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
+		...config,
+	};
+	const integration = fylgja({ markdown: false, mdx: false, autoInclude: false, ...options });
+	const plugins = [];
+	const added = [];
+
+	await integration.hooks["astro:config:setup"]({
+		config: base,
+		updateConfig: (partial) => {
+			if (partial.integrations) added.push(...partial.integrations);
+			if (partial.vite) plugins.push(...partial.vite.plugins);
+			return base;
+		},
+		injectScript: () => {},
+		logger: { warn: () => {}, debug: () => {} },
+	});
+	integration.hooks["astro:config:done"]({ config: { ...base, integrations: [...base.integrations, ...added] } });
+
+	return plugins.find((plugin) => plugin.name === "fylgja:sitemap-define").config().define.__FYLGJA_SITEMAP__;
+}
+
+const sitemapCases = [
+	["sitemap added by Fylgja is linked", await sitemapDefine({}, {}), '"/sitemap-index.xml"'],
+	["no sitemap integration, no link", await sitemapDefine({ sitemap: false }, {}), "null"],
+	["no site, no link", await sitemapDefine({}, { site: undefined }), "null"],
+	[
+		"a project sitemap is linked",
+		await sitemapDefine({ sitemap: false }, { integrations: [{ name: "@astrojs/sitemap" }] }),
+		'"/sitemap-index.xml"',
+	],
+	[
+		"the base and filename are followed",
+		await sitemapDefine({ sitemap: { filenameBase: "map" } }, { base: "/docs" }),
+		'"/docs/map-index.xml"',
+	],
+];
+
+for (const [label, got, want] of sitemapCases) {
+	if (got === want) {
+		console.log(`ok   sitemap: ${label}`);
+	} else {
+		console.error(`FAIL sitemap: ${label}, expected ${want}, got ${got}`);
+		failed++;
+	}
 }
 
 if (failed > 0) {

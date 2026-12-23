@@ -1,0 +1,14 @@
+---
+import Base from "@fylgja/astro/layouts/Base.astro";
+
+import { siteName } from "../../site";
+---
+
+<Base title="Own main" siteName={siteName} main={false} canonical={false} sitemap={false}>
+	<div class="container">
+		<main id="own-main">
+			<h1>Own main</h1>
+			<p>The layout renders no main of its own, so this page builds one.</p>
+		</main>
+	</div>
+</Base>

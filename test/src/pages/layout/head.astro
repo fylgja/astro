@@ -1,0 +1,25 @@
+---
+import Base from "@fylgja/astro/layouts/Base.astro";
+
+import pixel from "../../pixel.png";
+import { siteName } from "../../site";
+---
+
+<Base
+	title="Head props"
+	description="Every Head prop passed through the Base layout."
+	siteName={siteName}
+	lang="nl-NL"
+	pageType="article"
+	canonical="/layout/canonical-target/"
+	image={pixel}
+	imageAlt="A single pixel"
+	author="Jane Doe"
+	publisher="Fylgja"
+	twitterSite="@fylgja"
+	mainId="content"
+	container={false}
+>
+	<h1>Head props</h1>
+	<p>The canonical, Open Graph and Twitter tags come from props forwarded to Head.</p>
+</Base>
