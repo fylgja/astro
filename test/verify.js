@@ -1,4 +1,5 @@
 import { readdir, readFile, rm } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { build } from "astro";
@@ -495,7 +496,10 @@ if (warnings.length === 0) {
  * @returns {Promise<Map<string, string[]>>} The id attributes of every page, by path.
  */
 async function idsOf(dir) {
-	const files = (await readdir(dir, { recursive: true })).filter((file) => file.endsWith(".html")).sort();
+	const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
+		.filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+		.map((entry) => relative(fileURLToPath(dir), join(entry.parentPath, entry.name)))
+		.sort();
 	const ids = new Map();
 	for (const file of files) {
 		const html = await readFile(new URL(file, dir), "utf8");
