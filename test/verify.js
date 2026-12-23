@@ -321,6 +321,7 @@ async function resolveMarkdown(markdownConfig) {
 	await fylgja({ mdx: false, sitemap: false }).hooks["astro:config:setup"]({
 		config,
 		updateConfig: (partial) => {
+			if (!partial.markdown) return resolved;
 			resolved = {
 				...resolved,
 				markdown: { ...resolved.markdown, shikiConfig: { ...resolved.markdown.shikiConfig, ...partial.markdown.shikiConfig } },
@@ -382,6 +383,12 @@ for (const [label, result, holds] of overrides) {
 // which stays the project's own call to make.
 const injected = [];
 const warnings = [];
+const autoIncludeConfig = {
+	root: new URL("./", import.meta.url),
+	srcDir: new URL("src/", import.meta.url),
+	integrations: [],
+	markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
+};
 await fylgja({
 	autoInclude: [
 		"@fylgja/tokens",
@@ -394,13 +401,8 @@ await fylgja({
 	mdx: false,
 	sitemap: false,
 }).hooks["astro:config:setup"]({
-	config: {
-		root: new URL("./", import.meta.url),
-		srcDir: new URL("src/", import.meta.url),
-		integrations: [],
-		markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
-	},
-	updateConfig: (config) => config,
+	config: autoIncludeConfig,
+	updateConfig: () => autoIncludeConfig,
 	injectScript: (stage, content) => injected.push(content),
 	logger: { warn: (message) => warnings.push(message), debug: () => {} },
 });
@@ -420,6 +422,32 @@ if (warnings.length === 0) {
 	console.log("ok   autoInclude: a package outside the Fylgja scope is skipped, without complaining");
 } else {
 	console.error(`FAIL expected no warnings, got ${JSON.stringify(warnings)}`);
+	failed++;
+}
+
+// The Lightning CSS warning for the scroll marker pseudo-classes is dropped, nothing else is.
+const vitePlugins = [];
+const viteConfig = { root: new URL("./", import.meta.url), integrations: [], markdown: {} };
+await fylgja({ markdown: false, mdx: false, sitemap: false, autoInclude: false }).hooks["astro:config:setup"]({
+	config: viteConfig,
+	updateConfig: (partial) => {
+		vitePlugins.push(...(partial.vite?.plugins ?? []));
+		return viteConfig;
+	},
+	injectScript: () => {},
+	logger: { warn: () => {}, debug: () => {} },
+});
+
+const viteWarnings = [];
+const viteLogger = { warn: (message) => viteWarnings.push(message) };
+for (const plugin of vitePlugins) plugin.configResolved?.({ logger: viteLogger });
+viteLogger.warn("[lightningcss minify] 'target-current' is not recognized as a valid pseudo-class.");
+viteLogger.warn("[lightningcss minify] 'hovr' is not recognized as a valid pseudo-class.");
+
+if (viteWarnings.length === 1 && viteWarnings[0].includes("hovr")) {
+	console.log("ok   vite: the scroll marker pseudo-class warning is dropped, others stay");
+} else {
+	console.error(`FAIL vite: expected only the hovr warning, got ${JSON.stringify(viteWarnings)}`);
 	failed++;
 }
 
