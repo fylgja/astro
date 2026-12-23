@@ -1,21 +1,33 @@
 ---
 import type { ImageMetadata } from "astro";
 
-interface Props {
+export interface Props {
 	title: string;
 	description?: string;
 	/** Appended after the title, unless the title already is the site name. */
 	siteName?: string;
 	separator?: string;
 	publisher?: string;
+	/** Falls back to `publisher`. */
+	author?: string;
+	/** An `ImageMetadata` also fills in the width and height. */
 	image?: ImageMetadata | string;
-	canonical?: URL;
+	imageAlt?: string;
+	/** `false` leaves the canonical link out, a relative string is resolved against `site`. */
+	canonical?: URL | string | false;
 	pageType?: "website" | "article";
+	/** The page language, turned into `og:locale` when it names a region, like `en-US`. */
+	lang?: string;
+	/** `og:locale` as `language_TERRITORY`, wins over `lang`. */
+	locale?: string;
+	/** Defaults to `summary_large_image` with an image, `summary` without. */
+	twitterCard?: "summary" | "summary_large_image";
+	twitterSite?: string;
 	favicon?: string | false;
 	icon?: string | false;
 	appleIcon?: string | false;
 	manifest?: string;
-	sitemap?: string;
+	sitemap?: string | false;
 	rss?: URL | string;
 	fediverse?: string;
 	colorScheme?: "light" | "dark" | "light-dark";
@@ -31,10 +43,15 @@ const {
 	siteName,
 	separator = " - ",
 	publisher,
+	author = publisher,
 	image,
-	// Without `site` there is nothing to be absolute against, so the page URL stands in.
-	canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url),
+	imageAlt,
+	canonical,
 	pageType = "website",
+	lang,
+	locale,
+	twitterCard,
+	twitterSite,
 	favicon = "/favicon.ico",
 	icon = "/favicon.svg",
 	appleIcon = "/apple-touch-icon.png",
@@ -48,8 +65,19 @@ const {
 	themeStorageKey = "fylgja-theme",
 } = Astro.props;
 
+// Without `site` there is nothing to be absolute against, so the page URL stands in.
+const origin = Astro.site ?? Astro.url;
+const pageUrl = new URL(Astro.url.pathname, origin);
+const canonicalUrl = canonical === false ? undefined : new URL(canonical ?? pageUrl, origin);
+
 const pageTitle = siteName && title !== siteName ? `${title}${separator}${siteName}` : title;
 const imageSrc = typeof image === "string" ? image : image?.src;
+const imageSize = typeof image === "object" ? image : undefined;
+const ogLocale = locale ?? (lang?.includes("-") ? lang.replace("-", "_") : undefined);
+const card = twitterCard ?? (imageSrc ? "summary_large_image" : "summary");
+
+// Sandboxed iframes and some privacy modes throw on any `localStorage` access.
+const themeScript = `{try{const theme = localStorage.getItem(document.currentScript.dataset.key);if (theme) document.documentElement.dataset.theme = theme;}catch{}}`;
 ---
 
 <head>
@@ -59,12 +87,12 @@ const imageSrc = typeof image === "string" ? image : image?.src;
 	{colorScheme !== "light" && <meta name="color-scheme" content={colorScheme} />}
 
 	<title>{pageTitle}</title>
-	<link rel="canonical" href={canonical.href} />
+	{canonicalUrl && <link rel="canonical" href={canonicalUrl.href} />}
 
 	<meta name="title" content={title} />
 	{description && <meta name="description" content={description} />}
 	{publisher && <meta name="publisher" content={publisher} />}
-	{publisher && <meta name="author" content={publisher} />}
+	{author && <meta name="author" content={author} />}
 	<meta name="apple-mobile-web-app-title" content={siteName ?? title} />
 
 	{favicon && <link rel="icon" href={favicon} sizes="32x32" />}
@@ -80,23 +108,21 @@ const imageSrc = typeof image === "string" ? image : image?.src;
 
 	<slot name="socials">
 		<meta property="og:type" content={pageType} />
-		<meta property="og:url" content={Astro.url} />
+		<meta property="og:url" content={(canonicalUrl ?? pageUrl).href} />
 		<meta property="og:title" content={title} />
 		{description && <meta property="og:description" content={description} />}
-		{imageSrc && <meta property="og:image" content={new URL(imageSrc, Astro.url)} />}
+		{ogLocale && <meta property="og:locale" content={ogLocale} />}
+		{imageSrc && <meta property="og:image" content={new URL(imageSrc, origin).href} />}
+		{imageSize && <meta property="og:image:width" content={String(imageSize.width)} />}
+		{imageSize && <meta property="og:image:height" content={String(imageSize.height)} />}
+		{imageSrc && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
 		{siteName && <meta property="og:site_name" content={siteName} />}
+		<meta name="twitter:card" content={card} />
+		{twitterSite && <meta name="twitter:site" content={twitterSite} />}
 		{fediverse && <meta name="fediverse:creator" content={fediverse} />}
 	</slot>
 
-	{
-		themeStorageKey && (
-			<script
-				is:inline
-				data-key={themeStorageKey}
-				set:html={`{const theme = localStorage.getItem(document.currentScript.dataset.key);if (theme) document.documentElement.dataset.theme = theme;}`}
-			/>
-		)
-	}
+	{themeStorageKey && <script is:inline data-key={themeStorageKey} set:html={themeScript} />}
 
 	<meta name="generator" content={Astro.generator} />
 	<meta name="generator" content="Fylgja CSS" />

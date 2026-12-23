@@ -1,4 +1,5 @@
 import { readdir, readFile, rm } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { build } from "astro";
@@ -26,6 +27,11 @@ const checks = [
 			["open graph from Head", '<meta property="og:site_name" content="Fylgja Astro">'],
 			["canonical from Head", '<link rel="canonical" href="https://example.com/">'],
 			["lang and dir", '<html lang="en" dir="ltr" data-theme="auto">'],
+			["og:url follows the canonical", '<meta property="og:url" content="https://example.com/">'],
+			["summary card without an image", '<meta name="twitter:card" content="summary">'],
+			["no og:locale for a language without a region", /^(?![\s\S]*og:locale)/],
+			["sitemap linked when the integration is present", '<link rel="sitemap" href="/sitemap-index.xml">'],
+			["theme restore survives a blocked localStorage", /data-key="fylgja-theme">\{try\{.*\}catch\{\}\}<\/script>/],
 			["theme init script in the head", /<head>.*data-key="fylgja-theme".*<\/head>/s],
 			["no breadcrumbs on the home page", /^(?![\s\S]*class="breadcrumbs")/],
 		],
@@ -258,6 +264,36 @@ const checks = [
 				"description from frontmatter",
 				'<meta name="description" content="A Markdown page that opts into the packaged layout.">',
 			],
+			["author from frontmatter", '<meta name="author" content="Jane Doe">'],
+			["page type from frontmatter", '<meta property="og:type" content="article">'],
+		],
+	},
+	{
+		file: "layout/head/index.html",
+		expect: [
+			["a string canonical is resolved against site", '<link rel="canonical" href="https://example.com/layout/canonical-target/">'],
+			["og:url uses the canonical", '<meta property="og:url" content="https://example.com/layout/canonical-target/">'],
+			["og:locale from lang", '<meta property="og:locale" content="nl_NL">'],
+			["lang on html", '<html lang="nl-NL"'],
+			["forwarded page type", '<meta property="og:type" content="article">'],
+			["absolute image url", /<meta property="og:image" content="https:\/\/example.com\/_astro\/pixel\.[^"]+\.png">/],
+			["image width from ImageMetadata", '<meta property="og:image:width" content="1">'],
+			["image height from ImageMetadata", '<meta property="og:image:height" content="1">'],
+			["image alt", '<meta property="og:image:alt" content="A single pixel">'],
+			["large card with an image", '<meta name="twitter:card" content="summary_large_image">'],
+			["twitter site", '<meta name="twitter:site" content="@fylgja">'],
+			["author separate from publisher", /<meta name="publisher" content="Fylgja">\s*<meta name="author" content="Jane Doe">/],
+			["custom main id without the container", /<main id="content"(?! class)/],
+		],
+	},
+	{
+		file: "layout/own-main/index.html",
+		expect: [
+			["no main from the layout", /<body>\s*<div class="container">\s*<main id="own-main">/],
+			["only one main", /^(?![\s\S]*<main[\s\S]*<main)/],
+			["canonical left out", /^(?![\s\S]*rel="canonical")/],
+			["og:url falls back to the page", '<meta property="og:url" content="https://example.com/layout/own-main/">'],
+			["sitemap opted out", /^(?![\s\S]*rel="sitemap")/],
 		],
 	},
 	{
@@ -311,6 +347,15 @@ if (!href) {
 			failed++;
 		} else {
 			console.log(`ok   autoInclude: ${label} present`);
+		}
+	}
+
+	for (const label of ["tokens", "base", "utilities"]) {
+		if (css.includes(`@layer fylgja.${label}`)) {
+			console.log(`ok   autoInclude: ${label} sits in the fylgja.${label} layer`);
+		} else {
+			console.error(`FAIL ${label} css is not in the fylgja.${label} layer`);
+			failed++;
 		}
 	}
 
@@ -375,9 +420,10 @@ async function resolveMarkdown(markdownConfig) {
 	await fylgja({ mdx: false, sitemap: false }).hooks["astro:config:setup"]({
 		config,
 		updateConfig: (partial) => {
+			if (!partial.markdown) return resolved;
 			resolved = {
 				...resolved,
-				markdown: { ...resolved.markdown, shikiConfig: { ...resolved.markdown.shikiConfig, ...partial.markdown.shikiConfig } },
+				markdown: { ...resolved.markdown, shikiConfig: { ...resolved.markdown.shikiConfig, ...partial.markdown?.shikiConfig } },
 			};
 			return resolved;
 		},
@@ -436,6 +482,12 @@ for (const [label, result, holds] of overrides) {
 // which stays the project's own call to make.
 const injected = [];
 const warnings = [];
+const autoIncludeConfig = {
+	root: new URL("./", import.meta.url),
+	srcDir: new URL("src/", import.meta.url),
+	integrations: [],
+	markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
+};
 await fylgja({
 	autoInclude: [
 		"@fylgja/tokens",
@@ -444,17 +496,13 @@ await fylgja({
 		"@fylgja/snap-slider",
 		"bootstrap",
 	],
+	layer: false,
 	markdown: false,
 	mdx: false,
 	sitemap: false,
 }).hooks["astro:config:setup"]({
-	config: {
-		root: new URL("./", import.meta.url),
-		srcDir: new URL("src/", import.meta.url),
-		integrations: [],
-		markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
-	},
-	updateConfig: (config) => config,
+	config: autoIncludeConfig,
+	updateConfig: () => autoIncludeConfig,
 	injectScript: (stage, content) => injected.push(content),
 	logger: { warn: (message) => warnings.push(message), debug: () => {} },
 });
@@ -493,7 +541,10 @@ if (warnings.length === 0) {
  * @returns {Promise<Map<string, string[]>>} The id attributes of every page, by path.
  */
 async function idsOf(dir) {
-	const files = (await readdir(dir, { recursive: true })).filter((file) => file.endsWith(".html")).sort();
+	const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
+		.filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+		.map((entry) => relative(fileURLToPath(dir), join(entry.parentPath, entry.name)))
+		.sort();
 	const ids = new Map();
 	for (const file of files) {
 		const html = await readFile(new URL(file, dir), "utf8");
@@ -533,6 +584,132 @@ if (JSON.stringify([...firstBuild]) === JSON.stringify([...secondBuild])) {
 } else {
 	console.error("FAIL ids: a second build produced different ids");
 	failed++;
+}
+
+// The Lightning CSS warning for the scroll marker pseudo-classes is dropped, nothing else is.
+const vitePlugins = [];
+const viteConfig = { root: new URL("./", import.meta.url), integrations: [], markdown: {} };
+await fylgja({ markdown: false, mdx: false, sitemap: false, autoInclude: false }).hooks["astro:config:setup"]({
+	config: viteConfig,
+	updateConfig: (partial) => {
+		vitePlugins.push(...(partial.vite?.plugins ?? []));
+		return viteConfig;
+	},
+	injectScript: () => {},
+	logger: { warn: () => {}, debug: () => {} },
+});
+
+const viteWarnings = [];
+const viteLogger = { warn: (message) => viteWarnings.push(message) };
+for (const plugin of vitePlugins) plugin.configResolved?.({ logger: viteLogger });
+viteLogger.warn("[lightningcss minify] 'target-current' is not recognized as a valid pseudo-class.");
+viteLogger.warn("[lightningcss minify] 'hovr' is not recognized as a valid pseudo-class.");
+
+if (viteWarnings.length === 1 && viteWarnings[0].includes("hovr")) {
+	console.log("ok   vite: the scroll marker pseudo-class warning is dropped, others stay");
+} else {
+	console.error(`FAIL vite: expected only the hovr warning, got ${JSON.stringify(viteWarnings)}`);
+	failed++;
+}
+
+// With a layer, every page imports one virtual stylesheet that puts each package in its sublayer.
+const layeredInjected = [];
+const layeredPlugins = [];
+await fylgja({
+	autoInclude: ["@fylgja/tokens", "@fylgja/base/index.css", "@fylgja/utilities"],
+	layer: "kit",
+	markdown: false,
+	mdx: false,
+	sitemap: false,
+}).hooks["astro:config:setup"]({
+	config: autoIncludeConfig,
+	updateConfig: (partial) => {
+		layeredPlugins.push(...(partial.vite?.plugins ?? []));
+		return autoIncludeConfig;
+	},
+	injectScript: (stage, content) => layeredInjected.push(content),
+	logger: { warn: () => {}, debug: () => {} },
+});
+
+const stylesPlugin = layeredPlugins.find((plugin) => plugin.name === "fylgja:layered-stylesheet");
+const stylesId = stylesPlugin?.resolveId("virtual:fylgja/styles.css");
+const layeredCss = stylesId ? stylesPlugin.load(stylesId) : "";
+const layerLines = layeredCss.split("\n");
+
+if (
+	JSON.stringify(layeredInjected.filter((line) => line !== THEME_CSS)) ===
+		JSON.stringify(['import "virtual:fylgja/styles.css";']) &&
+	layerLines[0] === "@layer kit.tokens, kit.base, kit.utilities;" &&
+	/^@import ".+tokens\/css\/index\.css" layer\(kit\.tokens\);$/.test(layerLines[1]) &&
+	/^@import ".+base\/index\.css" layer\(kit\.base\);$/.test(layerLines[2]) &&
+	/^@import ".+utilities\/.+\.css" layer\(kit\.utilities\);$/.test(layerLines[3])
+) {
+	console.log("ok   layer: one virtual stylesheet, each package in a named sublayer, order declared first");
+} else {
+	console.error(`FAIL layer: got ${JSON.stringify({ layeredInjected, layeredCss })}`);
+	failed++;
+	failed++;
+}
+
+// The Base layout links the sitemap from a define, which has to follow the final integrations.
+/**
+ * Runs the setup and done hooks against a fake config.
+ * @param {object} options Options for the Fylgja integration.
+ * @param {object} config Overrides for the fake config.
+ * @returns {Promise<string>} The value the define would replace the global with.
+ */
+async function sitemapDefine(options, config) {
+	const base = {
+		site: "https://example.com",
+		base: "/",
+		root: new URL("./", import.meta.url),
+		srcDir: new URL("src/", import.meta.url),
+		integrations: [],
+		markdown: { shikiConfig: { themes: {} }, processor: { name: "satteri", options: {} } },
+		...config,
+	};
+	const integration = fylgja({ markdown: false, mdx: false, autoInclude: false, ...options });
+	const plugins = [];
+	const added = [];
+
+	await integration.hooks["astro:config:setup"]({
+		config: base,
+		updateConfig: (partial) => {
+			if (partial.integrations) added.push(...partial.integrations);
+			if (partial.vite) plugins.push(...partial.vite.plugins);
+			return base;
+		},
+		injectScript: () => {},
+		logger: { warn: () => {}, debug: () => {} },
+	});
+	integration.hooks["astro:config:done"]({ config: { ...base, integrations: [...base.integrations, ...added] } });
+
+	return plugins.find((plugin) => plugin.name === "fylgja:sitemap-define").config().define.__FYLGJA_SITEMAP__;
+}
+
+const sitemapCases = [
+	["sitemap added by Fylgja is linked", await sitemapDefine({}, {}), '"/sitemap-index.xml"'],
+	["no sitemap integration, no link", await sitemapDefine({ sitemap: false }, {}), "null"],
+	["no site, no link", await sitemapDefine({}, { site: undefined }), "null"],
+	[
+		"a project sitemap is linked",
+		await sitemapDefine({ sitemap: false }, { integrations: [{ name: "@astrojs/sitemap" }] }),
+		'"/sitemap-index.xml"',
+	],
+	[
+		"the base and filename are followed",
+		await sitemapDefine({ sitemap: { filenameBase: "map" } }, { base: "/docs" }),
+		'"/docs/map-index.xml"',
+	],
+];
+
+for (const [label, got, want] of sitemapCases) {
+	if (got === want) {
+		console.log(`ok   sitemap: ${label}`);
+	} else {
+		console.error(`FAIL sitemap: ${label}, expected ${want}, got ${got}`);
+		failed++;
+	}
 }
 
 if (failed > 0) {

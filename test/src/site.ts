@@ -48,6 +48,13 @@ export const sidebar: { label: string; links: NavLink[] }[] = [
 			{ label: "Own layout", href: "/own-layout/" },
 		],
 	},
+	{
+		label: "Layout",
+		links: [
+			{ label: "Head props", href: "/layout/head/" },
+			{ label: "Own main", href: "/layout/own-main/" },
+		],
+	},
 ];
 
 /**

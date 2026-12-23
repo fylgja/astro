@@ -11,6 +11,10 @@ const SATTERI = "satteri";
 
 const MDX = "@astrojs/mdx";
 const SITEMAP = "@astrojs/sitemap";
+const SITEMAP_FILENAME_BASE = "sitemap";
+
+// Read by the Base layout, guarded with `typeof` so it still renders without this integration.
+const SITEMAP_DEFINE = "__FYLGJA_SITEMAP__";
 
 const SHIKI_DEFAULTS = {
 	defaultColor: false,
@@ -29,6 +33,12 @@ const FYLGJA_SCOPE = "@fylgja/";
 // The color scheme for a stored theme, on every page, since Head restores `data-theme` even on
 // pages without a ThemeToggle.
 const THEME_CSS = "@fylgja/astro/components/theme.css";
+
+const DEFAULT_LAYER = "fylgja";
+
+// Ends in `.css` so Vite runs it through its CSS pipeline like any other stylesheet.
+const STYLES_ID = "virtual:fylgja/styles.css";
+const RESOLVED_STYLES_ID = `\0${STYLES_ID}`;
 
 // Defaults for flags Astro leaves off, filled in only when the project has not named them.
 // `gfm` and `smartPunctuation` stay out of this, they are already on through the processor.
@@ -56,6 +66,8 @@ const FEATURE_DEFAULTS = {
  * @property {boolean|object} [sitemap] Adds `@astrojs/sitemap`, `false` to leave it out.
  * @property {boolean|string[]} [autoInclude] Fylgja packages to load the stylesheet of, `false` to
  *   load none. An array replaces the default list, in the order given.
+ * @property {string|false} [layer] Cascade layer the stylesheets go in, each package in a sublayer
+ *   of its own. Defaults to `fylgja`, `false` loads them unlayered.
  */
 
 /**
@@ -145,7 +157,7 @@ async function loadIntegration(name, option, logger) {
  * @param {FylgjaOptions} options
  * @param {(partial: object) => void} merge
  * @param {import("astro").AstroIntegrationLogger} logger
- * @returns {Promise<void>}
+ * @returns {Promise<object|null>} The options of the sitemap integration when this added it.
  */
 async function applyIntegrations(config, options, merge, logger) {
 	const present = new Set(config.integrations.map((integration) => integration.name));
@@ -158,16 +170,36 @@ async function applyIntegrations(config, options, merge, logger) {
 	}
 
 	const sitemap = featureOptions(options.sitemap);
+	let sitemapOptions = null;
 	if (sitemap && !present.has(SITEMAP)) {
 		if (config.site) {
 			const integration = await loadIntegration(SITEMAP, "sitemap", logger);
-			if (integration) added.push(integration(sitemap));
+			if (integration) {
+				added.push(integration(sitemap));
+				sitemapOptions = sitemap;
+			}
 		} else {
 			logger.warn("Sitemap was skipped, it needs the `site` option.");
 		}
 	}
 
 	if (added.length > 0) merge({ integrations: added });
+	return sitemapOptions;
+}
+
+/**
+ * Where the sitemap index ends up, or null when the final config builds none.
+ * @param {import("astro").AstroConfig} config
+ * @param {object|null} addedOptions The options this integration added the sitemap with.
+ * @returns {string|null}
+ */
+function sitemapHref(config, addedOptions) {
+	if (!config.site) return null;
+	if (!config.integrations.some((integration) => integration.name === SITEMAP)) return null;
+
+	const filenameBase = addedOptions?.filenameBase ?? SITEMAP_FILENAME_BASE;
+	const base = config.base.endsWith("/") ? config.base : `${config.base}/`;
+	return `${base}${filenameBase}-index.xml`;
 }
 
 /**
@@ -221,18 +253,25 @@ function stylesheetOf(require, name) {
 }
 
 /**
- * Loads the stylesheets of the Fylgja packages that are installed. Resolution runs against the
+ * @typedef {object} Stylesheet
+ * @property {string} specifier What the project would import, a package file like `@fylgja/base/index.css`.
+ * @property {string} path The file it resolves to in the project.
+ * @property {string} layer The sublayer it goes in, named after its package.
+ */
+
+/**
+ * Finds the stylesheets of the Fylgja packages that are installed. Resolution runs against the
  * project, not against this package, so a project controls which packages and versions it pulls in.
  * @param {import("astro").AstroConfig} config
  * @param {string[]} specifiers
- * @param {(stage: string, content: string) => void} injectScript
  * @param {import("astro").AstroIntegrationLogger} logger
- * @returns {void}
+ * @returns {Stylesheet[]}
  */
-function applyCss(config, specifiers, injectScript, logger) {
-	if (specifiers.length === 0) return;
+function resolveStylesheets(config, specifiers, logger) {
+	if (specifiers.length === 0) return [];
 
 	const require = createRequire(new URL("package.json", config.root));
+	const found = [];
 
 	for (const specifier of specifiers) {
 		// Loading a stylesheet is only automatic for Fylgja. Anything else stays the project's
@@ -257,16 +296,103 @@ function applyCss(config, specifiers, injectScript, logger) {
 			if (!stylesheet) continue;
 		}
 
+		let path;
 		try {
-			require.resolve(stylesheet);
+			path = require.resolve(stylesheet);
 		} catch {
 			logger.debug(`Skipped ${stylesheet}, it is not installed.`);
 			continue;
 		}
 
-		// `page-ssr` puts the import in every page, which is how Astro collects a stylesheet.
-		injectScript("page-ssr", `import ${JSON.stringify(stylesheet)};`);
+		const layer = stylesheet.slice(FYLGJA_SCOPE.length).split("/")[0];
+		found.push({ specifier: stylesheet, path, layer });
 	}
+
+	return found;
+}
+
+/**
+ * Builds the stylesheet that pulls every Fylgja stylesheet into its own sublayer. The order is
+ * declared up front, so it holds no matter in which order the bundler meets the imports.
+ * @param {Stylesheet[]} stylesheets
+ * @param {string} layer
+ * @returns {string}
+ */
+function layeredCss(stylesheets, layer) {
+	const layers = [...new Set(stylesheets.map((stylesheet) => `${layer}.${stylesheet.layer}`))];
+	const imports = stylesheets.map(
+		(stylesheet) => `@import ${JSON.stringify(stylesheet.path)} layer(${layer}.${stylesheet.layer});`,
+	);
+
+	return [`@layer ${layers.join(", ")};`, ...imports].join("\n");
+}
+
+/**
+ * A Vite plugin that serves the layered Fylgja stylesheet as a virtual module.
+ * @param {string} css
+ * @returns {import("vite").Plugin}
+ */
+function layeredStylesheet(css) {
+	return {
+		name: "fylgja:layered-stylesheet",
+		resolveId(id) {
+			if (id === STYLES_ID) return RESOLVED_STYLES_ID;
+		},
+		load(id) {
+			if (id === RESOLVED_STYLES_ID) return css;
+		},
+	};
+}
+
+/**
+ * Loads the Fylgja stylesheets on every page, in a cascade layer unless `layer` is false.
+ * @param {Stylesheet[]} stylesheets
+ * @param {string|false} layer
+ * @param {(partial: object) => void} merge
+ * @param {(stage: string, content: string) => void} injectScript
+ * @returns {void}
+ */
+function applyCss(stylesheets, layer, merge, injectScript) {
+	if (stylesheets.length === 0) return;
+
+	// `page-ssr` puts the import in every page, which is how Astro collects a stylesheet.
+	if (layer === false) {
+		for (const { specifier } of stylesheets) {
+			injectScript("page-ssr", `import ${JSON.stringify(specifier)};`);
+		}
+		return;
+	}
+
+	merge({ vite: { plugins: [layeredStylesheet(layeredCss(stylesheets, layer))] } });
+	injectScript("page-ssr", `import ${JSON.stringify(STYLES_ID)};`);
+}
+
+// Pseudo-classes from CSS Overflow 5 that Fylgja uses for scroll markers. Browsers support them,
+// Lightning CSS does not know them yet and warns on every build while still keeping the rule.
+const UNKNOWN_PSEUDO_WARNING =
+	/\[lightningcss minify\] 'target-(current|before|after)' is not recognized as a valid pseudo-class/;
+
+/** @type {WeakSet<import("vite").Logger>} */
+const quietedLoggers = new WeakSet();
+
+/**
+ * A Vite plugin that drops the Lightning CSS warning for the scroll marker pseudo-classes,
+ * and leaves every other warning alone.
+ * @returns {import("vite").Plugin}
+ */
+function quietScrollMarkerWarnings() {
+	return {
+		name: "fylgja:quiet-scroll-marker-warnings",
+		configResolved({ logger }) {
+			if (quietedLoggers.has(logger)) return;
+			quietedLoggers.add(logger);
+
+			const warn = logger.warn.bind(logger);
+			logger.warn = (message, options) => {
+				if (!UNKNOWN_PSEUDO_WARNING.test(message)) warn(message, options);
+			};
+		},
+	};
 }
 
 /**
@@ -278,6 +404,10 @@ function applyCss(config, specifiers, injectScript, logger) {
 export function fylgja(options = {}) {
 	const markdown = featureOptions(options.markdown);
 	const autoInclude = cssSpecifiers(options.autoInclude);
+	const layer = options.layer === false ? false : (options.layer ?? DEFAULT_LAYER);
+
+	let sitemapOptions = null;
+	let sitemap = null;
 
 	return {
 		name: "@fylgja/astro",
@@ -289,16 +419,35 @@ export function fylgja(options = {}) {
 					resolved = updateConfig(partial);
 				};
 
+				merge({ vite: { plugins: [quietScrollMarkerWarnings()] } });
+
 				// Only a default. A project overrides it through `markdown.shikiConfig` like any
 				// other Astro setting, so naming a theme there is what turns this off.
 				if (markdown && !setsOwnCodeThemes(config.markdown.shikiConfig)) {
 					merge({ markdown: { shikiConfig: SHIKI_DEFAULTS } });
 				}
 
-				await applyIntegrations(resolved, options, merge, logger);
+				sitemapOptions = await applyIntegrations(resolved, options, merge, logger);
 				if (markdown) applyMarkdown(resolved, markdown, logger);
-				applyCss(resolved, autoInclude, injectScript, logger);
+				const stylesheets = resolveStylesheets(resolved, autoInclude, logger);
+				applyCss(stylesheets, layer, merge, injectScript);
 				injectScript("page-ssr", `import ${JSON.stringify(THEME_CSS)};`);
+
+				// The define is read when Vite starts, after `astro:config:done`, so an integration
+				// that adds the sitemap later in setup is still seen.
+				merge({
+					vite: {
+						plugins: [
+							{
+								name: "fylgja:sitemap-define",
+								config: () => ({ define: { [SITEMAP_DEFINE]: JSON.stringify(sitemap) } }),
+							},
+						],
+					},
+				});
+			},
+			"astro:config:done"({ config }) {
+				sitemap = sitemapHref(config, sitemapOptions);
 			},
 		},
 	};
