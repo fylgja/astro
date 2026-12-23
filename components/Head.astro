@@ -84,7 +84,11 @@ const themeScript = `{try{const theme = localStorage.getItem(document.currentScr
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="text-scale" content="scale" />
-	{colorScheme !== "light" && <meta name="color-scheme" content={colorScheme} />}
+	{
+		colorScheme !== "light" && (
+			<meta name="color-scheme" content={colorScheme === "light-dark" ? "light dark" : colorScheme} />
+		)
+	}
 
 	<title>{pageTitle}</title>
 	{canonicalUrl && <link rel="canonical" href={canonicalUrl.href} />}
