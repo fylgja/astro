@@ -12,7 +12,7 @@ const blueskyLink = { label: "Bluesky", href: "https://bsky.app/intent/compose?t
 <Docs
 	title="Share"
 	description="A share button with the share sheet, copy link and email, and room for more."
-	headings={headingsOf(["Share menu", "Single button", "Single link", "More services"])}
+	headings={headingsOf(["Share menu", "Single button", "Single link", "Single copy and email", "More services"])}
 >
 	<h1>Share</h1>
 
@@ -35,6 +35,20 @@ const blueskyLink = { label: "Bluesky", href: "https://bsky.app/intent/compose?t
 		code={`<Share title="This page" targets={[]} links={[{ label: "Bluesky", href: "https://bsky.app/intent/compose?text={title}%20{url}", icon: bluesky }]} class="single-bluesky" />`}
 	>
 		<Share title="This page" targets={[]} links={[blueskyLink]} class="single-bluesky" />
+		<Share title="This page" targets={[]} links={[blueskyLink]} label="Post to Bluesky" class="single-bluesky-label" />
+	</Demo>
+
+	<Demo
+		title="Single copy and email"
+		center
+		code={`<Share title="This page" targets={["copy"]} class="single-copy" />
+<Share title="No text" url="https://example.com/" targets={["email"]} class="single-email" />
+<Share title="Nothing" targets={[]} />`}
+	>
+		<p slot="intro">Without text the email body is the link alone, and with no options nothing renders.</p>
+		<Share title="This page" targets={["copy"]} class="single-copy" />
+		<Share title="No text" url="https://example.com/" targets={["email"]} class="single-email" />
+		<Share title="Nothing" targets={[]} />
 	</Demo>
 
 	<Demo

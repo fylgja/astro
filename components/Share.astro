@@ -34,13 +34,14 @@ const {
 	text,
 	targets = ["native", "copy", "email"],
 	links = [],
-	label = "Share",
+	label: customLabel,
 	labels: labelOverrides,
 	position,
 	class: className,
 	style,
 } = Astro.props;
 
+const label = customLabel ?? "Share";
 const labels = {
 	native: "Share via…",
 	copy: "Copy link",
@@ -91,7 +92,7 @@ const TARGETS: Record<ShareTarget, MenuItem> = {
 	email: {
 		label: labels.email,
 		icon: icon(ICONS.email),
-		href: fill("mailto:?subject={title}&body={text}%0A%0A{url}"),
+		href: fill(`mailto:?subject={title}&body=${text ? "{text}%0A%0A" : ""}{url}`),
 	},
 };
 
@@ -103,43 +104,55 @@ const items: MenuItem[] = [
 const single = items.length === 1 ? items[0] : undefined;
 const singleIcon = targets.length === 1 && !links.length ? icon(ICONS[targets[0]], 24) : single?.icon;
 const SingleTag = single?.href ? "a" : "button";
-const singleLabel = single?.href ? `${label} via ${single.label}` : label;
+
+/**
+ * @param item The only option, shown without a menu.
+ * @returns Its accessible name. A label of your own is used as is, it already names the option.
+ */
+const toSingleLabel = (item: MenuItem) => {
+	if (customLabel) return customLabel;
+	if (item.href) return `${label} via ${item.label}`;
+	return item.attrs?.["data-share-native"] ? label : item.label;
+};
+const singleLabel = single && toSingleLabel(single);
 const singleAttrs = single?.href
 	? { href: single.href, ...(single.external ? { target: "_blank", rel: "noopener noreferrer" } : {}) }
 	: { type: "button" };
 ---
 
-<fylgja-share
-	data-url={values.url}
-	data-title={title}
-	data-text={text}
-	data-copied-label={labels.copied}
->
-	{
-		single ? (
-			<SingleTag
-				title={singleLabel}
-				aria-label={singleLabel}
-				class={className}
-				style={style}
-				{...singleAttrs}
-				{...single.attrs}
-			>
-				<slot>
-					<Fragment set:html={singleIcon ?? single.label} />
-				</slot>
-			</SingleTag>
-		) : (
-			<Menu label={label} items={items} position={position} class={className} style={style}>
-				<Fragment slot="trigger">
+{
+	items.length > 0 && (
+		<fylgja-share
+			data-url={values.url}
+			data-title={title}
+			data-text={text}
+			data-copied-label={labels.copied}
+		>
+			{single ? (
+				<SingleTag
+					title={singleLabel}
+					aria-label={singleLabel}
+					class={className}
+					style={style}
+					{...singleAttrs}
+					{...single.attrs}
+				>
 					<slot>
-						<Fragment set:html={icon(ICONS.native, 24)} />
+						<Fragment set:html={singleIcon ?? single.label} />
 					</slot>
-				</Fragment>
-			</Menu>
-		)
-	}
-</fylgja-share>
+				</SingleTag>
+			) : (
+				<Menu label={label} items={items} position={position} class={className} style={style}>
+					<Fragment slot="trigger">
+						<slot>
+							<Fragment set:html={icon(ICONS.native, 24)} />
+						</slot>
+					</Fragment>
+				</Menu>
+			)}
+		</fylgja-share>
+	)
+}
 
 <script>
 	import "./Share.element.js";

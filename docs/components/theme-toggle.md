@@ -24,9 +24,10 @@ follows the system again. The `select` variant offers `auto` next to every theme
 [`Head`](../layout.md#head) restores the stored theme before the first paint, so a page never
 flashes the wrong one. Its `themeStorageKey` prop has to match `storageKey`.
 
-The toggle sets `color-scheme` for `light` and `dark`. Colours that should follow it go on
+The integration sets `color-scheme` for `light` and `dark` on every page, so a stored theme also
+applies on pages without a toggle. Colors that should follow it go on
 `[data-theme]` in your own stylesheet, since [`@fylgja/base`](https://fylgja.dev/library/base/)
-switches its dark colours on `prefers-color-scheme`.
+switches its dark colors on `prefers-color-scheme`.
 
 ```css
 :root[data-theme="dark"] {

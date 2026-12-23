@@ -8,6 +8,12 @@ class FylgjaShare extends HTMLElement {
 	/** @type {HTMLElement | null} */
 	menu;
 
+	// The listener sits on the element itself, so binding it once keeps it from doubling on reconnect.
+	constructor() {
+		super();
+		this.addEventListener("click", (event) => this.handleClick(event));
+	}
+
 	connectedCallback() {
 		this.menu = this.querySelector("[popover]");
 
@@ -17,20 +23,25 @@ class FylgjaShare extends HTMLElement {
 				item.closest("li").hidden = true;
 			}
 		}
+	}
 
-		this.addEventListener("click", (event) => {
-			if (!(event.target instanceof Element)) return;
-			const action = event.target.closest("[data-share-native], [data-share-copy], a");
-			if (!action) return;
+	/**
+	 * Runs the share action that was clicked.
+	 * @param {MouseEvent} event
+	 * @returns {void}
+	 */
+	handleClick(event) {
+		if (!(event.target instanceof Element)) return;
+		const action = event.target.closest("[data-share-native], [data-share-copy], a");
+		if (!action) return;
 
-			if (action.matches("a")) {
-				this.menu?.hidePopover();
-			} else if (action.matches("[data-share-native]")) {
-				this.native(action);
-			} else {
-				this.copy(action);
-			}
-		});
+		if (action.matches("a")) {
+			this.menu?.hidePopover();
+		} else if (action.matches("[data-share-native]")) {
+			this.native(action);
+		} else {
+			this.copy(action);
+		}
 	}
 
 	/**

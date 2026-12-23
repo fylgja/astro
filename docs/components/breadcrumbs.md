@@ -22,7 +22,8 @@ becomes a crumb, `getting-started` is shown as `Getting started`. The markup is 
 | `style`     |                        | Inline styles on the `nav`.                          |
 
 Nothing renders on the home page, a trail of one says nothing. The links follow the `base` and
-`trailingSlash` of the Astro config.
+`trailingSlash` of the Astro config. With `build.format: "file"` the `.html` is left out of the
+labels, and `index.html` adds no crumb of its own.
 
 Below the `md` breakpoint the trail makes room for an arrow back to the parent page. That switch
 uses the display utilities, so keep `@fylgja/utilities` after `@fylgja/breadcrumbs` in

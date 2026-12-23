@@ -60,6 +60,10 @@ const checks = [
 			["email stays in the tab", /href="mailto:[^"]*"(?![^>]*target)/],
 			["single native button", /<button[^>]* aria-label="Share this page"[^>]*data-share-native/],
 			["single link renders without a menu", /<a[^>]* aria-label="Share via Bluesky"[^>]* class="single-bluesky"[^>]* href="https:\/\/bsky.app/],
+			["a custom label on a single link is used as is", /<a[^>]* aria-label="Post to Bluesky"[^>]* class="single-bluesky-label"/],
+			["single copy button names the action", /<button[^>]* aria-label="Copy link"[^>]* class="single-copy"[^>]*data-share-copy/],
+			["email without text is the link alone", /class="single-email"[^>]* href="mailto:\?subject=No%20text&amp;body=https%3A%2F%2Fexample.com%2F"/],
+			["no options render nothing", /^(?![\s\S]*data-title="Nothing")/],
 			["extra links", "https://www.reddit.com/submit?url="],
 			["extra links open in a new tab", /href="https:\/\/www.reddit.com[^"]*" target="_blank"/],
 			["custom labels", "Copy the link"],
@@ -141,6 +145,15 @@ const checks = [
 			["style on the nav", /<nav aria-label="Breadcrumb" style="--my: 0 var\(--size-6\)">/],
 			["back link to the parent on small screens", /<a href="\/components\/" aria-label="Go back to Components" class="inline-flex align gap-sm md:hidden">.*<span>Components<\/span>/s],
 			["custom back label", 'aria-label="Back to Root"'],
+		],
+	},
+	{
+		file: "components/breadcrumbs/intro.html/index.html",
+		expect: [
+			[
+				"an html extension is stripped, not dropped",
+				/href="\/components\/breadcrumbs\/">Breadcrumbs<.*href="\/components\/breadcrumbs\/intro.html\/" aria-current="page">Intro</s,
+			],
 		],
 	},
 	{
@@ -308,6 +321,38 @@ if (!href) {
 		console.error(`FAIL css order is wrong, got ${JSON.stringify(order)}`);
 		failed++;
 	}
+
+}
+
+/**
+ * Reads every stylesheet a built page links to.
+ * @param {string} html
+ * @returns {Promise<string>} The stylesheets joined together.
+ */
+async function linkedCss(html) {
+	const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(([, path]) =>
+		readFile(new URL(`dist${path}`, import.meta.url), "utf8"),
+	);
+	return (await Promise.all(sheets)).join("");
+}
+
+const indexCss = await linkedCss(index);
+
+if (/a\[data-astro-cid-[^\]]+\]\{clip-path:inset\(50%\)/.test(indexCss) && !indexCss.includes("clip:rect")) {
+	console.log("ok   skip link: hidden with clip-path");
+} else {
+	console.error("FAIL skip link: expected clip-path: inset(50%), without the deprecated clip");
+	failed++;
+}
+
+// Head restores `data-theme` on every page, so the color scheme for it cannot ride along with the
+// ThemeToggle styles.
+const ownLayout = await readFile(new URL("dist/own-layout/index.html", import.meta.url), "utf8");
+if (/\[data-theme="?dark"?\]\{color-scheme:\s?dark\}/.test(await linkedCss(ownLayout))) {
+	console.log("ok   theme: color scheme on a page without a ThemeToggle");
+} else {
+	console.error("FAIL theme: color scheme is missing on a page without a ThemeToggle");
+	failed++;
 }
 
 // Every default has to step aside for the project's own Astro config.
@@ -414,14 +459,23 @@ await fylgja({
 	logger: { warn: (message) => warnings.push(message), debug: () => {} },
 });
 
+const THEME_CSS = 'import "@fylgja/astro/components/theme.css";';
+const stylesheets = injected.filter((content) => content !== THEME_CSS);
 const expected = ['import "@fylgja/tokens/css/index.css";', 'import "@fylgja/base/index.css";'];
 
-if (JSON.stringify(injected) === JSON.stringify(expected)) {
+if (injected.includes(THEME_CSS)) {
+	console.log("ok   theme: the color scheme stylesheet is injected");
+} else {
+	console.error(`FAIL theme: expected ${THEME_CSS}, got ${JSON.stringify(injected)}`);
+	failed++;
+}
+
+if (JSON.stringify(stylesheets) === JSON.stringify(expected)) {
 	console.log("ok   autoInclude: package names resolve to the stylesheet, not the JS");
 	console.log("ok   autoInclude: a package that is not installed is skipped");
 	console.log("ok   autoInclude: a Fylgja package without a stylesheet is skipped");
 } else {
-	console.error(`FAIL expected ${JSON.stringify(expected)}, got ${JSON.stringify(injected)}`);
+	console.error(`FAIL expected ${JSON.stringify(expected)}, got ${JSON.stringify(stylesheets)}`);
 	failed += 3;
 }
 

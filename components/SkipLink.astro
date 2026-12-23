@@ -13,14 +13,14 @@ const { id, title } = Astro.props;
 
 <style>
 	a {
-		clip: rect(0, 0, 0, 0);
+		clip-path: inset(50%);
 		position: fixed;
 		top: 0.75rem;
 		inset-inline-start: 0.75rem;
 	}
 
 	a:focus {
-		clip: unset;
+		clip-path: none;
 		z-index: 9;
 		display: block;
 		padding: 0.5rem 1rem;

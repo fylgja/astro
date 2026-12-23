@@ -9,7 +9,7 @@ not use it.
 
 ```astro
 ---
-import Collection from "@fylgja/astro/components/Collection.astro";
+import { Collection } from "@fylgja/astro/components";
 import cover from "../assets/cover.jpg";
 import back from "../assets/back.jpg";
 

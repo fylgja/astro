@@ -1,5 +1,6 @@
 export { default as Accordion } from "./Accordion.astro";
 export { default as Breadcrumbs } from "./Breadcrumbs.astro";
+export { default as Collection } from "./Collection.astro";
 export { default as Head } from "./Head.astro";
 export { default as Menu } from "./Menu.astro";
 export { default as Modal } from "./Modal.astro";
