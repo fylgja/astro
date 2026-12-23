@@ -312,18 +312,34 @@ if (!href) {
 		console.error(`FAIL css order is wrong, got ${JSON.stringify(order)}`);
 		failed++;
 	}
+
+}
+
+/**
+ * Reads every stylesheet a built page links to.
+ * @param {string} html
+ * @returns {Promise<string>} The stylesheets joined together.
+ */
+async function linkedCss(html) {
+	const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(([, path]) =>
+		readFile(new URL(`dist${path}`, import.meta.url), "utf8"),
+	);
+	return (await Promise.all(sheets)).join("");
+}
+
+const indexCss = await linkedCss(index);
+
+if (/a\[data-astro-cid-[^\]]+\]\{clip-path:inset\(50%\)/.test(indexCss) && !indexCss.includes("clip:rect")) {
+	console.log("ok   skip link: hidden with clip-path");
+} else {
+	console.error("FAIL skip link: expected clip-path: inset(50%), without the deprecated clip");
+	failed++;
 }
 
 // Head restores `data-theme` on every page, so the color scheme for it cannot ride along with the
 // ThemeToggle styles.
 const ownLayout = await readFile(new URL("dist/own-layout/index.html", import.meta.url), "utf8");
-const ownLayoutCss = await Promise.all(
-	[...ownLayout.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(([, path]) =>
-		readFile(new URL(`dist${path}`, import.meta.url), "utf8"),
-	),
-);
-
-if (ownLayoutCss.some((css) => /\[data-theme="?dark"?\]\{color-scheme:\s?dark\}/.test(css))) {
+if (/\[data-theme="?dark"?\]\{color-scheme:\s?dark\}/.test(await linkedCss(ownLayout))) {
 	console.log("ok   theme: color scheme on a page without a ThemeToggle");
 } else {
 	console.error("FAIL theme: color scheme is missing on a page without a ThemeToggle");
