@@ -16,7 +16,7 @@ const sample = [
 <Docs
 	title="Toc"
 	description="A table of contents from the headings of a page."
-	headings={headingsOf(["Nested list", "Collapsible"])}
+	headings={headingsOf(["Nested list", "Collapsible", "Custom summary"])}
 >
 	<h1>Toc</h1>
 
@@ -30,5 +30,20 @@ const sample = [
 
 	<Demo title="Collapsible" code={`<Toc headings={headings} collapsible label="Contents" />`}>
 		<Toc headings={sample} collapsible label="Contents" />
+	</Demo>
+
+	<Demo
+		title="Custom summary"
+		code={`<Toc headings={headings} collapsible summaryClass="btn w-full" indent="1.5rem">
+	<span slot="label">Jump to</span>
+</Toc>`}
+	>
+		<p slot="intro">
+			The <code>label</code> slot replaces the summary text, for an icon next to it, and
+			<code>summaryClass</code> styles it, like a full width button.
+		</p>
+		<Toc headings={sample} collapsible summaryClass="btn w-full" indent="1.5rem">
+			<span slot="label">Jump to</span>
+		</Toc>
 	</Demo>
 </Docs>

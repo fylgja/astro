@@ -15,7 +15,12 @@ interface Props {
 	label?: string;
 	/** Folds the list into a details element, for small screens. */
 	collapsible?: boolean;
+	/** Class on the summary of a collapsible list, replaces the default `font-bold`. */
+	summaryClass?: string;
+	/** Indent of a nested list, any CSS length. */
+	indent?: string;
 	class?: string;
+	style?: string;
 }
 
 const {
@@ -24,8 +29,13 @@ const {
 	maxDepth = 3,
 	label = "On this page",
 	collapsible = false,
+	summaryClass = "font-bold",
+	indent,
 	class: className,
+	style,
 } = Astro.props;
+
+const navStyle = [indent && `--toc-indent: ${indent}`, style].filter(Boolean).join("; ") || undefined;
 
 const entries: TocEntry[] = [];
 const parents: TocEntry[] = [];
@@ -43,15 +53,19 @@ for (const heading of headings) {
 
 {
 	entries.length > 0 && (
-		<nav aria-label={label} class:list={["toc", className]}>
+		<nav aria-label={label} class:list={["toc", className]} style={navStyle}>
 			{collapsible ? (
 				<details>
-					<summary class="font-bold">{label}</summary>
+					<summary class={summaryClass}>
+						<slot name="label">{label}</slot>
+					</summary>
 					<TocList entries={entries} />
 				</details>
 			) : (
 				<>
-					<p class="font-bold">{label}</p>
+					<p class="font-bold">
+						<slot name="label">{label}</slot>
+					</p>
 					<TocList entries={entries} />
 				</>
 			)}

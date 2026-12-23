@@ -167,7 +167,9 @@ const checks = [
 		expect: [
 			["toc nesting", /href="#intro">Intro<\/a><ul[^>]*><li[^>]*><a href="#details">/],
 			["toc depth limit", /^(?![\s\S]*href="#too-deep")/],
-			["collapsible toc", /<details[^>]*><summary[^>]*>Contents<\/summary>/],
+			["collapsible toc", /<details[^>]*><summary[^>]*>\s*Contents\s*<\/summary>/],
+			["toc summary class and label slot", /<summary class="btn w-full"[^>]*>\s*<span[^>]*>Jump to<\/span>/],
+			["toc indent", /style="--toc-indent: 1.5rem"[\s\S]*--px: var\(--toc-indent, 1rem\) 0/],
 			["toc of the page", /href="#nested-list">Nested list</],
 		],
 	},
