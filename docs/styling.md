@@ -1,7 +1,7 @@
 # Styling
 
 The integration loads the stylesheet of every Fylgja package you have installed, in the order a
-stylesheet expects.
+stylesheet expects, and puts them in [cascade layers](#cascade-layers).
 
 1. [`@fylgja/tokens`](https://fylgja.dev/library/tokens/), the custom properties everything else builds on.
 2. [`@fylgja/base`](https://fylgja.dev/library/base/), the class-less base styles.
@@ -50,7 +50,45 @@ fylgja({
 
 Use `autoInclude: false` to load none of them and handle the stylesheet yourself.
 
-> [!IMPORTANT]
-> These are injected before your own styles, so your CSS wins over all of them, including
-> `@fylgja/utilities`. If you need your styles to sit between the base and the utilities, drop
-> utilities from the list and `@import "@fylgja/utilities"` at the end of your own stylesheet.
+## Cascade layers
+
+Every stylesheet goes in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer),
+each package in a sublayer of `fylgja` named after it. The order is declared before anything
+loads, so it is the order of `autoInclude` and nothing else.
+
+```css
+@layer fylgja.tokens, fylgja.base, fylgja.utilities;
+```
+
+Styles outside a layer always win over styles in one, so your own CSS overrides Fylgja without
+having to match its specificity, and without depending on the order the stylesheets end up in.
+That includes `@fylgja/utilities`. If a utility class has to beat your styles, put those styles
+in a layer of their own and declare the order yourself.
+
+```css
+@layer fylgja, site;
+
+@layer site {
+	a {
+		color: var(--color-accent);
+	}
+}
+```
+
+Add styles at the level of a package by writing them in its sublayer. A rule in `fylgja.base`
+comes after the base styles and still loses to the utilities.
+
+```css
+@layer fylgja.base {
+	h1 {
+		text-wrap: balance;
+	}
+}
+```
+
+Use `layer` to pick another name, or `layer: false` to load the stylesheets unlayered. Unlayered,
+they are injected before your own styles, so your CSS still wins when the specificity is equal.
+
+```js
+fylgja({ layer: "vendor" });
+```
