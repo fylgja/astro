@@ -1,4 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, rm } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+import { build } from "astro";
 
 import fylgja from "@fylgja/astro";
 
@@ -110,9 +113,15 @@ const checks = [
 			["tabs from slots", /aria-selected="true"[^>]*>Overview<.*<div role="tabpanel"[^>]*><p[^>]*>Fylgja is a lightweight/s],
 			["slot name from the label", "Install the packages you need"],
 			["tab panel from content", "<p>Write plain HTML"],
-			["hidden panels", /aria-labelledby="tab-[^"]+-1" tabindex="0" hidden/],
+			["hidden panels", /aria-labelledby="tabs-[^"]+-tab-1" tabindex="0" hidden/],
 			["vertical tabs", /aria-orientation="vertical"/],
 			["selected index", /aria-selected="false"[^>]*>Profile<.*aria-selected="true"[^>]*>Security</s],
+			["tabs without options leave the data hooks out", /<fylgja-tabs(?![^>]*data-tabs-)[^>]* class="block">/],
+			["sync group", /<fylgja-tabs data-tabs-group="package-manager" data-tabs-persist="local" data-tabs-key="package-manager"/],
+			["tab value from the slot name", /data-tabs-value="pnpm"[^>]*>pnpm</],
+			["explicit tab value beats the label", /data-tabs-value="yarn"[^>]*>Yarn classic</],
+			["an out of range selected picks the last tab", /aria-selected="false" data-tabs-value="first" tabindex="-1"[^>]*>First<.*aria-selected="true" data-tabs-value="last"[^>]*>Last</s],
+			["the clamped panel is shown", /aria-labelledby="tabs-[^"]+-tab-1" tabindex="0"(?! hidden)[^>]*><p>The last panel/],
 		],
 	},
 	{
@@ -420,6 +429,55 @@ if (warnings.length === 0) {
 	console.log("ok   autoInclude: a package outside the Fylgja scope is skipped, without complaining");
 } else {
 	console.error(`FAIL expected no warnings, got ${JSON.stringify(warnings)}`);
+	failed++;
+}
+
+// Generated ids have to be unique on a page and the same in every build, so a rebuild does not
+// change the HTML of pages that did not change.
+/**
+ * @param {URL} dir A build output folder.
+ * @returns {Promise<Map<string, string[]>>} The id attributes of every page, by path.
+ */
+async function idsOf(dir) {
+	const files = (await readdir(dir, { recursive: true })).filter((file) => file.endsWith(".html")).sort();
+	const ids = new Map();
+	for (const file of files) {
+		const html = await readFile(new URL(file, dir), "utf8");
+		ids.set(file, [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+	}
+	return ids;
+}
+
+const firstBuild = await idsOf(new URL("dist/", import.meta.url));
+const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
+const random = [...firstBuild].flatMap(([file, ids]) => ids.filter((id) => uuid.test(id)).map((id) => `${file}#${id}`));
+const duplicates = [...firstBuild].flatMap(([file, ids]) =>
+	ids.filter((id, i) => ids.indexOf(id) !== i).map((id) => `${file}#${id}`),
+);
+
+if (random.length === 0) {
+	console.log("ok   ids: no random ids");
+} else {
+	console.error(`FAIL ids: random ids remain, ${random.join(", ")}`);
+	failed++;
+}
+
+if (duplicates.length === 0) {
+	console.log("ok   ids: unique on every page");
+} else {
+	console.error(`FAIL ids: duplicated, ${duplicates.join(", ")}`);
+	failed++;
+}
+
+const againDir = new URL("dist-again/", import.meta.url);
+await build({ root: fileURLToPath(new URL("./", import.meta.url)), outDir: fileURLToPath(againDir), logLevel: "silent" });
+const secondBuild = await idsOf(againDir);
+await rm(againDir, { recursive: true, force: true });
+
+if (JSON.stringify([...firstBuild]) === JSON.stringify([...secondBuild])) {
+	console.log("ok   ids: identical between builds");
+} else {
+	console.error("FAIL ids: a second build produced different ids");
 	failed++;
 }
 

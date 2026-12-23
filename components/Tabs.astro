@@ -1,10 +1,14 @@
 ---
+import { uid } from "./uid.js";
+
 export interface TabItem {
 	label: string;
 	/** The name of the slot that holds the panel. Defaults to the label in kebab case. */
 	slot?: string;
 	/** The panel as HTML, used instead of the slot. */
 	content?: string;
+	/** Matches the tab across a `group` and in storage. Defaults to the slot name. */
+	value?: string;
 }
 
 interface Props {
@@ -14,12 +18,26 @@ interface Props {
 	/** The index of the tab that starts selected. */
 	selected?: number;
 	vertical?: boolean;
+	/** Tabs on the page that share a group switch together, matched by tab value. */
+	group?: string;
+	/** Remembers the selected tab, `true` or `local` in localStorage, `session` in sessionStorage. */
+	persist?: boolean | "local" | "session";
 	class?: string;
 }
 
-const { items, label, selected = 0, vertical = false, class: className } = Astro.props;
+const {
+	items,
+	label,
+	selected = 0,
+	vertical = false,
+	group,
+	persist = false,
+	class: className,
+} = Astro.props;
 
-const uid = crypto.randomUUID().slice(0, 8);
+const id = uid(Astro.locals, "tabs", [label, items.map((item) => item.label)]);
+const selectedIndex = Math.min(Math.max(Math.trunc(selected) || 0, 0), items.length - 1);
+const storage = persist === "session" ? "session" : persist ? "local" : undefined;
 
 /**
  * @param text
@@ -32,17 +50,26 @@ const toSlot = (text: string) =>
 		.replace(/^-|-$/g, "");
 
 const tabs = await Promise.all(
-	items.map(async (item, index) => ({
-		label: item.label,
-		tabId: `tab-${uid}-${index}`,
-		panelId: `tabpanel-${uid}-${index}`,
-		selected: index === selected,
-		content: item.content ?? (await Astro.slots.render(item.slot ?? toSlot(item.label))),
-	})),
+	items.map(async (item, index) => {
+		const slot = item.slot ?? toSlot(item.label);
+		return {
+			label: item.label,
+			value: item.value ?? slot,
+			tabId: `${id}-tab-${index}`,
+			panelId: `${id}-panel-${index}`,
+			selected: index === selectedIndex,
+			content: item.content ?? (await Astro.slots.render(slot)),
+		};
+	}),
 );
 ---
 
-<fylgja-tabs class:list={[vertical ? "flex gap" : "block", className]}>
+<fylgja-tabs
+	class:list={[vertical ? "flex gap" : "block", className]}
+	data-tabs-group={group}
+	data-tabs-persist={storage}
+	data-tabs-key={storage && (group ?? label)}
+>
 	<div
 		role="tablist"
 		aria-label={label}
@@ -57,6 +84,7 @@ const tabs = await Promise.all(
 					id={tab.tabId}
 					aria-controls={tab.panelId}
 					aria-selected={String(tab.selected)}
+					data-tabs-value={tab.value}
 					tabindex={tab.selected ? undefined : "-1"}
 					class={vertical ? undefined : "flex-none"}
 				>
