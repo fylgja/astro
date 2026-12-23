@@ -26,6 +26,10 @@ const CSS_DEFAULTS = ["@fylgja/tokens", "@fylgja/base", "@fylgja/utilities"];
 
 const FYLGJA_SCOPE = "@fylgja/";
 
+// The color scheme for a stored theme, on every page, since Head restores `data-theme` even on
+// pages without a ThemeToggle.
+const THEME_CSS = "@fylgja/astro/components/theme.css";
+
 // Defaults for flags Astro leaves off, filled in only when the project has not named them.
 // `gfm` and `smartPunctuation` stay out of this, they are already on through the processor.
 const FEATURE_DEFAULTS = {
@@ -276,6 +280,7 @@ export function fylgja(options = {}) {
 				await applyIntegrations(resolved, options, merge, logger);
 				if (markdown) applyMarkdown(resolved, markdown, logger);
 				applyCss(resolved, autoInclude, injectScript, logger);
+				injectScript("page-ssr", `import ${JSON.stringify(THEME_CSS)};`);
 			},
 		},
 	};

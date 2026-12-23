@@ -301,6 +301,22 @@ if (!href) {
 	}
 }
 
+// Head restores `data-theme` on every page, so the color scheme for it cannot ride along with the
+// ThemeToggle styles.
+const ownLayout = await readFile(new URL("dist/own-layout/index.html", import.meta.url), "utf8");
+const ownLayoutCss = await Promise.all(
+	[...ownLayout.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(([, path]) =>
+		readFile(new URL(`dist${path}`, import.meta.url), "utf8"),
+	),
+);
+
+if (ownLayoutCss.some((css) => /\[data-theme="?dark"?\]\{color-scheme:\s?dark\}/.test(css))) {
+	console.log("ok   theme: color scheme on a page without a ThemeToggle");
+} else {
+	console.error("FAIL theme: color scheme is missing on a page without a ThemeToggle");
+	failed++;
+}
+
 // Every default has to step aside for the project's own Astro config.
 const { satteri } = await import("@astrojs/markdown-satteri");
 
@@ -405,14 +421,23 @@ await fylgja({
 	logger: { warn: (message) => warnings.push(message), debug: () => {} },
 });
 
+const THEME_CSS = 'import "@fylgja/astro/components/theme.css";';
+const stylesheets = injected.filter((content) => content !== THEME_CSS);
 const expected = ['import "@fylgja/tokens/css/index.css";', 'import "@fylgja/base/index.css";'];
 
-if (JSON.stringify(injected) === JSON.stringify(expected)) {
+if (injected.includes(THEME_CSS)) {
+	console.log("ok   theme: the color scheme stylesheet is injected");
+} else {
+	console.error(`FAIL theme: expected ${THEME_CSS}, got ${JSON.stringify(injected)}`);
+	failed++;
+}
+
+if (JSON.stringify(stylesheets) === JSON.stringify(expected)) {
 	console.log("ok   autoInclude: package names resolve to the stylesheet, not the JS");
 	console.log("ok   autoInclude: a package that is not installed is skipped");
 	console.log("ok   autoInclude: a Fylgja package without a stylesheet is skipped");
 } else {
-	console.error(`FAIL expected ${JSON.stringify(expected)}, got ${JSON.stringify(injected)}`);
+	console.error(`FAIL expected ${JSON.stringify(expected)}, got ${JSON.stringify(stylesheets)}`);
 	failed += 3;
 }
 

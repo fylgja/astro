@@ -157,15 +157,7 @@ const maskId = `theme-moon-${crypto.randomUUID().slice(0, 8)}`;
 </script>
 
 <style>
-	/* No utility can read the theme off the root, so the icons and the color scheme follow it here. */
-	:global(:root[data-theme="light"]) {
-		color-scheme: light;
-	}
-
-	:global(:root[data-theme="dark"]) {
-		color-scheme: dark;
-	}
-
+	/* No utility can read the theme off the root, so the icons follow it here. */
 	[data-theme-icon] {
 		display: none;
 	}
