@@ -18,7 +18,7 @@ const {
 	themes = { light: "Light", dark: "Dark" },
 	autoLabel = "Auto",
 	label = variant === "button" ? "Dark mode" : "Color scheme",
-	storageKey = "fylgja-theme",
+	storageKey = "theme-preference",
 	class: className,
 } = Astro.props;
 
@@ -177,6 +177,11 @@ const maskId = uid(Astro.locals, "theme-moon");
 
 	.sun-and-moon > * {
 		transform-origin: center;
+	}
+
+	/* The icon already shows the state, a pressed background would read as a stuck button. */
+	.theme-button[aria-pressed="true"]:not(:active) {
+		--btn-active-bg: var(--btn-bg, transparent);
 	}
 
 	.theme-button:is(:hover, :focus-visible) {
