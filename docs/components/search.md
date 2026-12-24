@@ -18,6 +18,7 @@ Enter opens one and Escape closes the dialog.
 | -------------- | ------------------------------------ | ---------------------------------------------------------------- |
 | `source`       | See below                            | Where to search, `json` or `pagefind`.                           |
 | `src`          | `/search.json`, or the Pagefind bundle | The URL of the index, the default follows your `base`.         |
+| `variant`      | `"field"`                            | `field` looks like an input on wide screens, `icon` is always an icon. |
 | `maxResults`   | `20`                                 | The most results to show.                                        |
 | `maxPerPage`   | `3`                                  | How many sections of one page can show up.                       |
 | `shortcut`     | `true`                               | `false` turns the keyboard shortcuts off.                        |

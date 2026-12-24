@@ -9,7 +9,7 @@ import { headingsOf } from "../../site";
 <Docs
 	title="Search"
 	description="A search dialog on Pagefind or a JSON index."
-	headings={headingsOf(["Pagefind", "JSON index"])}
+	headings={headingsOf(["Pagefind", "JSON index", "Icon"])}
 >
 	<h1>Search</h1>
 
@@ -28,5 +28,10 @@ import { headingsOf } from "../../site";
 	>
 		<p slot="intro">Searches the records in <code>/search.json</code>, an endpoint of this site.</p>
 		<Search source="json" label="Find a component" id="json-search" shortcut={false} />
+	</Demo>
+
+	<Demo title="Icon" center code={`<Search variant="icon" />`}>
+		<p slot="intro">Only the icon on every screen size, for a header with more icons.</p>
+		<Search variant="icon" id="icon-search" />
 	</Demo>
 </Docs>

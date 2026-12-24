@@ -71,6 +71,7 @@ const checks = [
 			["a source prop wins", /<fylgja-search[^>]* data-source="json"[^>]* data-src="\/search\.json"/],
 			["the dialog stays out of the pagefind index", /<fylgja-search[^>]* data-pagefind-ignore="all"/],
 			["input tied to its results", /<input[^>]* role="combobox"[^>]* aria-controls="(search-[^"]+)".*<div[^>]* id="\1"[^>]* role="listbox"/s],
+			["icon variant has a name but no visible label", /<button[^>]* class="search-open --icon"[^>]* aria-label="Search"[^>]* title="Search"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<\/button>\s*<dialog id="icon-search"/s],
 			["shortcut off", /<fylgja-search(?![^>]* data-shortcut)[^>]* data-src="\/search\.json"/],
 			["result template in the dialog", /<dialog.*<template[^>]*>.*role="option".*<\/template>.*<\/dialog>/s],
 		],
