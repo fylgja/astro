@@ -128,7 +128,9 @@ const searchIcon = "m21 21-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 					aria-controls={resultsId}
 					aria-autocomplete="list"
 				/>
-				<button type="button" data-search-close aria-label={closeLabel}><kbd>Esc</kbd></button>
+				<button type="button" data-search-close aria-label={closeLabel}>
+					<svg width="24" height="24" {...stroke}><path d="M6 6 18 18M18 6 6 18" /></svg>
+				</button>
 			</form>
 			<div class="search-panel scroll-y">
 				<div id={resultsId} data-search-results role="listbox" aria-label={resultsLabel}></div>
@@ -252,9 +254,15 @@ const searchIcon = "m21 21-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 			--form-px: 0.25rem;
 			--form-border-width: 0;
 			--form-bg: transparent;
+			--outline-size: 2px;
 			--outline-offset: -2px;
 			flex: 1;
 			min-inline-size: 0;
+
+			/* Next to the close button it reads as a second one. */
+			&::-webkit-search-cancel-button {
+				display: none;
+			}
 		}
 
 		& button {
