@@ -35,6 +35,7 @@ HTML alone. Pass an `id` where a component takes one to pick your own.
 | [Offcanvas](offcanvas.md)         | A panel that slides in from the side.                         | [Offcanvas](https://fylgja.dev/ui/overlays/offcanvas/)        |
 | [Pagination](pagination.md)       | Page links for a route that uses `paginate()`.                | [Pagination](https://fylgja.dev/ui/navigation/pagination/)    |
 | [Schema](schema.md)               | A JSON-LD block for structured data.                          |                                                               |
+| [Search](search.md)               | A search dialog on Pagefind or a JSON index.                  |                                                               |
 | [Share](share.md)                 | The share sheet, copy link and email, with room for more.     | [Menu](https://fylgja.dev/ui/overlays/menu/)                  |
 | [SkipLink](skip-link.md)          | A link past the navigation for keyboard users.                |                                                               |
 | [Speculation](speculation.md)     | Speculation rules, so the browser can prerender the next page. |                                                              |

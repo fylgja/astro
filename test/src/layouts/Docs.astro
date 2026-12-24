@@ -122,7 +122,7 @@ const isHome = pathname === "/";
 		</nav>
 	</aside>
 
-	<article class="docs-content flex-auto">
+	<article class="docs-content flex-auto" data-pagefind-body data-pagefind-meta="label:Docs">
 		{!isHome && <Breadcrumbs schema style="--my: 0 var(--size-6)" />}
 		<slot />
 	</article>

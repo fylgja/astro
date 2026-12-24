@@ -22,6 +22,7 @@
 		"@fylgja/input-group": "^2.0.1",
 		"@fylgja/snap-slider": "^2.2.4",
 		"@fylgja/tokens": "^2.2.1",
-		"@fylgja/utilities": "^2.2.0"
+		"@fylgja/utilities": "^2.2.0",
+		"pagefind": "^1.6.0"
 	}
 }

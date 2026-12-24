@@ -7,6 +7,7 @@ export { default as Modal } from "./Modal.astro";
 export { default as Offcanvas } from "./Offcanvas.astro";
 export { default as Pagination } from "./Pagination.astro";
 export { default as Schema } from "./Schema.astro";
+export { default as Search } from "./Search.astro";
 export { default as Share } from "./Share.astro";
 export { default as SkipLink } from "./SkipLink.astro";
 export { default as Speculation } from "./Speculation.astro";
