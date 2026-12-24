@@ -1,6 +1,6 @@
 {
 	"name": "@fylgja/astro",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "The Fylgja integration for Astro, adding the Markdown plugins, components and defaults in one line.",
 	"homepage": "https://fylgja.dev/",
 	"author": "Fylgja",
