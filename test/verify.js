@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -661,6 +662,15 @@ if (
 	console.log("ok   layer: one virtual stylesheet, packages mapped to theme, base, components, utilities");
 } else {
 	console.error(`FAIL layer: got ${JSON.stringify({ layeredInjected, layeredCss })}`);
+	failed++;
+}
+
+// Astro escapes a `\0` in the dev style tag, so Vite would not match it and load the styles twice.
+// The client also requests the id, so it has to be a file that Vite can serve.
+if (stylesId && existsSync(stylesId)) {
+	console.log("ok   layer: the virtual stylesheet resolves to a file, so dev loads it once");
+} else {
+	console.error(`FAIL layer: the virtual stylesheet id is ${JSON.stringify(stylesId)}`);
 	failed++;
 }
 

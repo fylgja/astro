@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 import { externalLinks } from "./markdown/external-links.js";
 import { imageAttributes } from "./markdown/image-attributes.js";
@@ -46,7 +47,10 @@ const PACKAGE_LAYERS = {
 
 // Ends in `.css` so Vite runs it through its CSS pipeline like any other stylesheet.
 const STYLES_ID = "virtual:fylgja/styles.css";
-const RESOLVED_STYLES_ID = `\0${STYLES_ID}`;
+
+// A real file instead of the usual `\0` id. Astro escapes that prefix in the dev style tag, Vite
+// then misses the tag and adds the stylesheet again, after the styles of the project.
+const RESOLVED_STYLES_ID = fileURLToPath(new URL("./styles.css", import.meta.url)).replaceAll("\\", "/");
 
 // Defaults for flags Astro leaves off, filled in only when the project has not named them.
 // `gfm` and `smartPunctuation` stay out of this, they are already on through the processor.
