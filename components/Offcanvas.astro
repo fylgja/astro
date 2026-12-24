@@ -69,7 +69,7 @@ const hasTrigger = Astro.slots.has("trigger");
 			</svg>
 		</button>
 	</div>
-	<div class="flex-auto scroll-y scroll-mask" style="--py: var(--size-2) var(--size-6); --px: var(--size-6)">
+	<div class="flex-auto scroll-y scroll-mask" style="--py: var(--size-2) var(--size-6); --px: var(--body-px, var(--size-6))">
 		<slot />
 	</div>
 </dialog>
