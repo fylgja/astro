@@ -66,7 +66,8 @@ export function createSource(url) {
 			throw error;
 		}
 
-		const search = await api.debouncedSearch(query, {}, DEBOUNCE);
+		// No options object, older versions mark it as a preload and then return no results.
+		const search = await api.debouncedSearch(query, undefined, DEBOUNCE);
 		if (!search) return null;
 
 		const terms = toTerms(query);

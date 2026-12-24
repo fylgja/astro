@@ -13,20 +13,20 @@ import { headingsOf } from "../../site";
 >
 	<h1>Search</h1>
 
-	<Demo title="Pagefind" center code={`<Search source="pagefind" />`}>
+	<Demo title="Pagefind" center code={`<Search />`}>
 		<p slot="intro">
 			Searches the full text of every page. The index is made by <code>astro build</code>, so it is
 			not there in <code>astro dev</code>.
 		</p>
-		<Search source="pagefind" />
+		<Search />
 	</Demo>
 
 	<Demo
 		title="JSON index"
 		center
-		code={`<Search label="Find a component" id="json-search" shortcut={false} />`}
+		code={`<Search source="json" label="Find a component" id="json-search" shortcut={false} />`}
 	>
 		<p slot="intro">Searches the records in <code>/search.json</code>, an endpoint of this site.</p>
-		<Search label="Find a component" id="json-search" shortcut={false} />
+		<Search source="json" label="Find a component" id="json-search" shortcut={false} />
 	</Demo>
 </Docs>

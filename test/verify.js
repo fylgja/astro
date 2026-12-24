@@ -67,8 +67,8 @@ const checks = [
 	{
 		file: "components/search/index.html",
 		expect: [
-			["pagefind bundle by default", /<fylgja-search[^>]* data-source="pagefind"[^>]* data-src="\/pagefind\/pagefind\.js"/],
-			["json index by default", /<fylgja-search[^>]* data-source="json"[^>]* data-src="\/search\.json"/],
+			["pagefind by default when the integration builds it", /<fylgja-search[^>]* data-source="pagefind"[^>]* data-src="\/pagefind\/pagefind\.js"/],
+			["a source prop wins", /<fylgja-search[^>]* data-source="json"[^>]* data-src="\/search\.json"/],
 			["the dialog stays out of the pagefind index", /<fylgja-search[^>]* data-pagefind-ignore="all"/],
 			["input tied to its results", /<input[^>]* role="combobox"[^>]* aria-controls="(search-[^"]+)".*<div[^>]* id="\1"[^>]* role="listbox"/s],
 			["shortcut off", /<fylgja-search(?![^>]* data-shortcut)[^>]* data-src="\/search\.json"/],
@@ -652,6 +652,31 @@ if (JSON.stringify([...firstBuild]) === JSON.stringify([...secondBuild])) {
 } else {
 	console.error("FAIL ids: a second build produced different ids");
 	failed++;
+}
+
+// The default source of the Search component follows the option that builds the index.
+for (const [search, expected] of [
+	[undefined, "json"],
+	[{ pagefind: false }, "json"],
+	[{ pagefind: true }, "pagefind"],
+]) {
+	const define = {};
+	await fylgja({ search, markdown: false, mdx: false, sitemap: false, autoInclude: false }).hooks["astro:config:setup"]({
+		config: autoIncludeConfig,
+		updateConfig: (partial) => {
+			Object.assign(define, partial.vite?.define);
+			return autoIncludeConfig;
+		},
+		injectScript: () => {},
+		logger: { warn: () => {}, debug: () => {} },
+	});
+
+	if (define.__FYLGJA_SEARCH_SOURCE__ === JSON.stringify(expected)) {
+		console.log(`ok   search: ${JSON.stringify(search)} defaults to ${expected}`);
+	} else {
+		console.error(`FAIL search: ${JSON.stringify(search)} gave ${define.__FYLGJA_SEARCH_SOURCE__}`);
+		failed++;
+	}
 }
 
 // The Lightning CSS warning for the scroll marker pseudo-classes is dropped, nothing else is.

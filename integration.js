@@ -18,6 +18,9 @@ const SITEMAP_FILENAME_BASE = "sitemap";
 // Read by the Base layout, guarded with `typeof` so it still renders without this integration.
 const SITEMAP_DEFINE = "__FYLGJA_SITEMAP__";
 
+// Read by the Search component, so its default source is the index this integration builds.
+const SEARCH_DEFINE = "__FYLGJA_SEARCH_SOURCE__";
+
 const SHIKI_DEFAULTS = {
 	defaultColor: false,
 	themes: { light: "github-light-default", dark: "github-dark-default" },
@@ -154,6 +157,16 @@ function applyMarkdown(config, options, logger) {
 }
 
 /**
+ * Whether an import failed because the package itself is missing, not something it imports.
+ * @param {any} error
+ * @param {string} name
+ * @returns {boolean}
+ */
+function isMissing(error, name) {
+	return error?.code === "ERR_MODULE_NOT_FOUND" && error.message.includes(`'${name}'`);
+}
+
+/**
  * Imports an Astro integration the project provides as a peer dependency.
  * @param {string} name Package name of the integration.
  * @param {string} option The Fylgja option that turns it off.
@@ -165,7 +178,7 @@ async function loadIntegration(name, option, logger) {
 		const { default: integration } = await import(name);
 		return integration;
 	} catch (error) {
-		if (error?.code !== "ERR_MODULE_NOT_FOUND" || !error.message.includes(name)) throw error;
+		if (!isMissing(error, name)) throw error;
 		logger.warn(`${name} was skipped, it is not installed. Install it, or set \`${option}: false\`.`);
 		return null;
 	}
@@ -234,7 +247,7 @@ async function buildPagefind(dir, options, logger) {
 	try {
 		pagefind = await import(PAGEFIND);
 	} catch (error) {
-		if (error?.code !== "ERR_MODULE_NOT_FOUND" || !error.message.includes(PAGEFIND)) throw error;
+		if (!isMissing(error, PAGEFIND)) throw error;
 		// Only a project that asked for it gets here, and a skipped index is a broken search.
 		throw new Error("`search.pagefind` needs the pagefind package, run `npm install pagefind`.");
 	}
@@ -477,7 +490,12 @@ export function fylgja(options = {}) {
 					resolved = updateConfig(partial);
 				};
 
-				merge({ vite: { plugins: [quietScrollMarkerWarnings()] } });
+				merge({
+					vite: {
+						plugins: [quietScrollMarkerWarnings()],
+						define: { [SEARCH_DEFINE]: JSON.stringify(pagefind ? "pagefind" : "json") },
+					},
+				});
 
 				// Only a default. A project overrides it through `markdown.shikiConfig` like any
 				// other Astro setting, so naming a theme there is what turns this off.

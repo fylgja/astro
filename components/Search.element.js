@@ -65,8 +65,9 @@ class FylgjaSearch extends HTMLElement {
 		this.template = this.querySelector("template");
 		this.idleText = this.status.textContent.trim();
 
+		const isApple = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 		const keys = this.querySelector("[data-search-keys]");
-		if (keys) keys.textContent = /mac|iphone|ipad/i.test(navigator.platform) ? "⌘K" : "Ctrl K";
+		if (keys) keys.textContent = isApple ? "⌘K" : "Ctrl K";
 
 		this.querySelector("[data-search-open]").addEventListener("click", () => this.open());
 		this.querySelector("[data-search-close]").addEventListener("click", () => this.dialog.close());

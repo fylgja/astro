@@ -21,8 +21,13 @@ export interface SearchRecord {
 	b?: number;
 }
 
+declare const __FYLGJA_SEARCH_SOURCE__: "json" | "pagefind" | undefined;
+
 interface Props {
-	/** `json` searches a static index of your own, `pagefind` the index Pagefind builds. */
+	/**
+	 * `json` searches a static index of your own, `pagefind` the index Pagefind builds. Defaults to
+	 * `pagefind` when the integration builds that index, and to `json` otherwise.
+	 */
 	source?: "json" | "pagefind";
 	/** The index, defaults to `/search.json` or `/pagefind/pagefind.js`, under your `base`. */
 	src?: string;
@@ -51,7 +56,7 @@ interface Props {
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 const {
-	source = "json",
+	source = (typeof __FYLGJA_SEARCH_SOURCE__ === "string" && __FYLGJA_SEARCH_SOURCE__) || "json",
 	src = source === "pagefind" ? `${base}pagefind/pagefind.js` : `${base}search.json`,
 	maxResults = 20,
 	maxPerPage = 3,

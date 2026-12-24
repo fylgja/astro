@@ -8,7 +8,7 @@ your own. Nothing is downloaded until a visitor searches.
 import { Search } from "@fylgja/astro/components";
 ---
 
-<Search source="pagefind" />
+<Search />
 ```
 
 It opens with the button, `Ctrl K` (`⌘K` on a Mac) or `/`. The arrow keys move through the results,
@@ -16,7 +16,7 @@ Enter opens one and Escape closes the dialog.
 
 | Prop           | Default                              | Does                                                             |
 | -------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| `source`       | `"json"`                             | Where to search, `json` or `pagefind`, see below.                |
+| `source`       | See below                            | Where to search, `json` or `pagefind`.                           |
 | `src`          | `/search.json`, or the Pagefind bundle | The URL of the index, the default follows your `base`.         |
 | `maxResults`   | `20`                                 | The most results to show.                                        |
 | `maxPerPage`   | `3`                                  | How many sections of one page can show up.                       |
@@ -38,6 +38,9 @@ Enter opens one and Escape closes the dialog.
 With more than one Search on a page, the first one takes the shortcuts.
 
 ## Which source
+
+The default is `pagefind` when `search.pagefind` is on in the integration, and `json` otherwise. Set
+`source` to pick one yourself.
 
 |                  | `pagefind`                                    | `json`                                    |
 | ---------------- | --------------------------------------------- | ----------------------------------------- |
