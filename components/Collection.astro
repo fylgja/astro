@@ -24,13 +24,17 @@ export interface CollectionItem {
 	subtitle?: string;
 	year?: number;
 	tags?: string[];
+	/** The set the item belongs to, like a series. An item is in one group and can have many tags. */
+	group?: string;
+	/** Keeps the item out of the list and the count, until the visitor picks the drafts in the filter. */
+	draft?: boolean;
 	image: ImageSource;
 	gallery?: CollectionImage[];
 	links?: CollectionLink[];
 }
 
 export interface CollectionSort {
-	value: "title" | "subtitle" | "year-desc" | "year-asc";
+	value: "title" | "subtitle" | "year-desc" | "year-asc" | "group";
 	label: string;
 }
 
@@ -42,6 +46,11 @@ interface Props {
 	plural?: string;
 	tagLabel?: string;
 	allTagsLabel?: string;
+	/** Heading above the tags in the filter, only shown when there are groups too. */
+	tagsLabel?: string;
+	groupsLabel?: string;
+	/** The option that shows the drafts, also used in the count. */
+	draftLabel?: string;
 	coverLabel?: string;
 	storageKey?: string;
 	columnSize?: string;
@@ -60,6 +69,9 @@ const {
 	plural = "items",
 	tagLabel = "Tag",
 	allTagsLabel = "All tags",
+	tagsLabel = "Tags",
+	groupsLabel = "Groups",
+	draftLabel = "Coming soon",
 	coverLabel = "Cover",
 	storageKey = "fylgja-collection-view",
 	columnSize = "20rem",
@@ -86,10 +98,22 @@ const SORTERS: Record<CollectionSort["value"], (a: CollectionItem, b: Collection
 	subtitle: (a, b) => (a.subtitle ?? "").localeCompare(b.subtitle ?? "") || byTitle(a, b),
 	"year-desc": (a, b) => (b.year ?? 0) - (a.year ?? 0) || byTitle(a, b),
 	"year-asc": (a, b) => (a.year ?? 0) - (b.year ?? 0) || byTitle(a, b),
+	group: (a, b) =>
+		Number(!a.group) - Number(!b.group) ||
+		(a.group ?? "").localeCompare(b.group ?? "") ||
+		(a.year ?? 0) - (b.year ?? 0) ||
+		byTitle(a, b),
 };
 
-const sortedItems = items.toSorted(SORTERS[sorts[0]?.value ?? "title"]);
-const tags = [...new Set(items.flatMap((item) => item.tags ?? []))].sort();
+// Drafts go last, so the eagerly loaded covers are the ones shown by default.
+const sortedItems = items
+	.toSorted(SORTERS[sorts[0]?.value ?? "title"])
+	.toSorted((a, b) => Number(a.draft ?? false) - Number(b.draft ?? false));
+const published = items.filter((item) => !item.draft);
+const hasDrafts = published.length < items.length;
+const tags = [...new Set(published.flatMap((item) => item.tags ?? []))].sort();
+const groups = [...new Set(published.flatMap((item) => item.group ?? []))].sort();
+const hasFilter = tags.length > 1 || groups.length > 0 || hasDrafts;
 const dialogId = uid(Astro.locals, "collection", items.map((item) => item.title));
 
 /**
@@ -130,6 +154,7 @@ const galleries = await Promise.all(sortedItems.map(galleryOf));
 	data-storage-key={storageKey}
 	data-singular={singular}
 	data-plural={plural}
+	data-draft-label={draftLabel}
 >
 	<form aria-label="Sort and filter" class="collection-controls gap">
 		{
@@ -170,20 +195,34 @@ const galleries = await Promise.all(sortedItems.map(galleryOf));
 			</select>
 		</label>
 		{
-			tags.length > 1 && (
+			hasFilter && (
 				<label>
 					<span class="sr-only">{tagLabel}</span>
-					<select name="tag">
+					<select name="filter">
 						<option value="">{allTagsLabel}</option>
-						{tags.map((tag) => (
-							<option>{tag}</option>
-						))}
+						{groups.length > 0 && (
+							<optgroup label={groupsLabel}>
+								{groups.map((group) => (
+									<option value={`group:${group}`}>{group}</option>
+								))}
+							</optgroup>
+						)}
+						{groups.length > 0 && tags.length > 0 ? (
+							<optgroup label={tagsLabel}>
+								{tags.map((tag) => (
+									<option value={`tag:${tag}`}>{tag}</option>
+								))}
+							</optgroup>
+						) : (
+							tags.map((tag) => <option value={`tag:${tag}`}>{tag}</option>)
+						)}
+						{hasDrafts && <option value="draft">{draftLabel}</option>}
 					</select>
 				</label>
 			)
 		}
 	</form>
-	<p aria-live="polite" class="text-sm text-muted">{countLabel(items.length)}</p>
+	<p aria-live="polite" class="text-sm text-muted">{countLabel(published.length)}</p>
 	<ul
 		role="list"
 		class="collection-items auto-grid gap scroll-mask"
@@ -196,6 +235,9 @@ const galleries = await Promise.all(sortedItems.map(galleryOf));
 					data-subtitle={item.subtitle}
 					data-year={item.year}
 					data-tags={item.tags?.join("|")}
+					data-group={item.group}
+					data-draft={item.draft || undefined}
+					hidden={item.draft}
 				>
 					<button
 						type="button"
@@ -469,15 +511,16 @@ const galleries = await Promise.all(sortedItems.map(galleryOf));
 	}
 
 	[data-view="list"] .collection-items > li:not([hidden]) {
+		--thumb-size: calc(var(--size-16) * 4 / 3);
 		display: grid;
-		grid-template-columns: var(--size-16) 1fr;
+		grid-template-columns: var(--thumb-size) 1fr;
 		align-items: center;
 		column-gap: var(--size-4);
 		padding-block: var(--size-2);
 		border-block-end: 1px solid oklch(from var(--root-fg) l c h / 10%);
 
 		@media (width >= 640px) {
-			grid-template-columns: var(--size-16) 1fr auto;
+			grid-template-columns: var(--thumb-size) 1fr auto;
 		}
 	}
 
