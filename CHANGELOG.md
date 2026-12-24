@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 [unreleased]: https://github.com/fylgja/astro/compare/0.3.0...HEAD
 
+### Added
+
+- Collection items take a `group`, like a series, to filter on and to sort by with the new `group`
+  sort. The filter shows the groups and the tags under their own heading, set with `groupsLabel`
+  and `tagsLabel`.
+- Collection items take `draft`, which keeps an item out of the list and the count until the visitor
+  picks `draftLabel` in the filter.
+
+### Changed
+
+- The thumbnails in the list view of the Collection are a third larger.
+- The filter of the Collection is named `filter` instead of `tag`, with values like `tag:Jazz`.
+
 ## 0.3.0 - 2026-12-23
 [0.3.0]: https://github.com/fylgja/astro/compare/0.2.0...0.3.0
 

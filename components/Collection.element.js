@@ -18,6 +18,37 @@ const SORTERS = {
 		(a.dataset.subtitle ?? "").localeCompare(b.dataset.subtitle ?? "") || byTitle(a, b),
 	"year-desc": (a, b) => yearOf(b) - yearOf(a) || byTitle(a, b),
 	"year-asc": (a, b) => yearOf(a) - yearOf(b) || byTitle(a, b),
+	group: (a, b) => {
+		const [groupA = "", groupB = ""] = [a.dataset.group, b.dataset.group];
+
+		return (
+			Number(!groupA) - Number(!groupB) ||
+			groupA.localeCompare(groupB) ||
+			yearOf(a) - yearOf(b) ||
+			byTitle(a, b)
+		);
+	},
+};
+
+/**
+ * @param {HTMLElement} item
+ * @returns {boolean} Whether the item only shows when the visitor picks the drafts.
+ */
+const isDraft = (item) => "draft" in item.dataset;
+
+/**
+ * @param {HTMLElement} item
+ * @param {string} filter The value of the filter, `tag:Name`, `group:Name`, `draft` or empty.
+ * @returns {boolean}
+ */
+const matchesFilter = (item, filter) => {
+	if (filter === "draft") return isDraft(item);
+	if (isDraft(item)) return false;
+	if (!filter) return true;
+
+	const [type, value] = filter.split(/:(.*)/s);
+	if (type === "group") return item.dataset.group === value;
+	return (item.dataset.tags ?? "").split("|").includes(value);
 };
 
 /**
@@ -132,11 +163,15 @@ class FylgjaCollection extends HTMLElement {
 	 * Applies the current form values to the list and announces the result.
 	 */
 	update() {
-		const { sort, tag, view = this.dataset.view } = Object.fromEntries(new FormData(this.form));
+		const {
+			sort,
+			filter = "",
+			view = this.dataset.view,
+		} = Object.fromEntries(new FormData(this.form));
 		this.dataset.view = view;
 
 		const visible = this.items.filter((item) => {
-			const matches = !tag || (item.dataset.tags ?? "").split("|").includes(tag);
+			const matches = matchesFilter(item, filter);
 			item.hidden = !matches;
 			return matches;
 		});
@@ -144,7 +179,12 @@ class FylgjaCollection extends HTMLElement {
 		this.list.append(...this.items.toSorted(SORTERS[sort]));
 		this.list.scrollTo({ left: 0 });
 
-		const total = this.items.length;
+		if (filter === "draft") {
+			this.counter.textContent = `${visible.length} ${this.dataset.draftLabel.toLowerCase()}`;
+			return;
+		}
+
+		const total = this.items.filter((item) => !isDraft(item)).length;
 		const shown = visible.length === total ? total : `${visible.length} of ${total}`;
 		const noun = total === 1 ? this.dataset.singular : this.dataset.plural;
 		this.counter.textContent = `${shown} ${noun}`;

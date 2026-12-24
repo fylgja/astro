@@ -9,6 +9,7 @@ const items = [
 		subtitle: "First artist",
 		year: 2020,
 		tags: ["Jazz", "Ambient"],
+		group: "Animals",
 		image: pixel,
 		gallery: [
 			{ src: pixel, label: "Back cover" },
@@ -23,6 +24,12 @@ const items = [
 		tags: ["Jazz"],
 		image: pixel,
 	},
+];
+
+const groupedItems = [
+	...items,
+	{ title: "Aardvark", year: 2022, tags: ["Folk"], group: "Animals", image: pixel },
+	{ title: "Early bird", year: 2027, tags: ["Unreleased"], group: "Soon", image: pixel, draft: true },
 ];
 ---
 
@@ -43,5 +50,20 @@ const items = [
 	/>
 
 	<h2>One view</h2>
-	<Collection items={items.slice(0, 1)} views={["grid"]} />
+	<Collection items={items.slice(0, 1).map(({ group, ...item }) => item)} views={["grid"]} />
+
+	<h2>Groups and drafts</h2>
+	<Collection
+		items={groupedItems}
+		class="grouped"
+		views={["list", "drawer"]}
+		storageKey="test-grouped-view"
+		groupsLabel="Series"
+		tagsLabel="Genres"
+		draftLabel="Coming up"
+		sorts={[
+			{ value: "group", label: "By Series" },
+			{ value: "title", label: "By Title" },
+		]}
+	/>
 </Docs>
