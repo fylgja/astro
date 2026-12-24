@@ -162,6 +162,7 @@ const checks = [
 		file: "components/theme-toggle/index.html",
 		expect: [
 			["icon button", /<button type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"[^>]*>\s*<svg class="sun-and-moon/],
+			["pressed state is set before the first paint", /<\/button>\s*<script>\{const theme = [^<]*previousElementSibling\.setAttribute\("aria-pressed"/],
 			["moon mask is unique", /<mask class="moon" id="(theme-moon-[^"]+)".*mask="url\(#\1\)"/s],
 			["select labels", /<option value="auto"[^>]*>System<\/option>/],
 		],

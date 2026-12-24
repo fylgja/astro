@@ -30,30 +30,37 @@ const stroke = {
 	"stroke-linejoin": "round",
 };
 const maskId = uid(Astro.locals, "theme-moon");
+
+// Runs while the page is parsed. Left to the element, a dark page would first paint the sun and
+// then animate to the moon, on every load.
+const pressedScript = `{const theme = document.documentElement.dataset.theme ?? "auto";document.currentScript.previousElementSibling.setAttribute("aria-pressed", theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches));}`;
 ---
 
 <fylgja-theme-toggle data-storage-key={storageKey}>
 	{
 		variant === "button" ? (
-			<button
-				type="button"
-				aria-label={label}
-				title={label}
-				aria-pressed="false"
-				class:list={["theme-button", className]}
-				style="--btn-stroke: transparent"
-			>
-				<svg class="sun-and-moon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-					<mask class="moon" id={maskId}>
-						<rect x="0" y="0" width="100%" height="100%" fill="white" />
-						<circle cx="24" cy="10" r="6" fill="black" />
-					</mask>
-					<circle class="sun" cx="12" cy="12" r="6" mask={`url(#${maskId})`} fill="currentColor" />
-					<g class="sun-beams" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-						<path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-					</g>
-				</svg>
-			</button>
+			<>
+				<button
+					type="button"
+					aria-label={label}
+					title={label}
+					aria-pressed="false"
+					class:list={["theme-button", className]}
+					style="--btn-stroke: transparent"
+				>
+					<svg class="sun-and-moon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+						<mask class="moon" id={maskId}>
+							<rect x="0" y="0" width="100%" height="100%" fill="white" />
+							<circle cx="24" cy="10" r="6" fill="black" />
+						</mask>
+						<circle class="sun" cx="12" cy="12" r="6" mask={`url(#${maskId})`} fill="currentColor" />
+						<g class="sun-beams" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+							<path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+						</g>
+					</svg>
+				</button>
+				<script is:inline set:html={pressedScript} />
+			</>
 		) : (
 			<label class:list={["stack inline-grid", className]}>
 				<span class="sr-only">{label}</span>
@@ -182,16 +189,14 @@ const maskId = uid(Astro.locals, "theme-moon");
 	/* The icon already shows the state, a pressed background would read as a stuck button. */
 	.theme-button[aria-pressed="true"]:not(:active) {
 		--btn-active-bg: var(--btn-bg, transparent);
+
+		&:hover {
+			--btn-active-bg: var(--btn-hover-bg, var(--btn-bg, color-mix(in srgb, currentcolor, transparent 86%)));
+		}
 	}
 
-	.theme-button:is(:hover, :focus-visible) {
-		& .sun-beams {
-			transform: rotate(20deg);
-		}
-
-		& .moon > circle {
-			cx: 20px;
-		}
+	.theme-button:is(:hover, :focus-visible) .sun-beams {
+		transform: rotate(20deg);
 	}
 
 	[aria-pressed="true"] .sun-and-moon {
@@ -206,6 +211,10 @@ const maskId = uid(Astro.locals, "theme-moon");
 		& > .moon > circle {
 			cx: 17px;
 		}
+	}
+
+	.theme-button:is(:hover, :focus-visible) .sun-and-moon > .moon > circle {
+		cx: 20px;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -240,6 +249,10 @@ const maskId = uid(Astro.locals, "theme-moon");
 				transition-delay: 0.25s;
 				transition-duration: 0.5s;
 			}
+		}
+
+		.theme-button:is(:hover, :focus-visible) .sun-and-moon > .moon > circle {
+			transition-delay: 0s;
 		}
 	}
 </style>
