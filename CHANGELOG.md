@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The thumbnails in the list view of the Collection are a third larger.
 - The filter of the Collection is named `filter` instead of `tag`, with values like `tag:Jazz`.
 
+### Fixed
+
+- The `autoInclude` stylesheets no longer load a second time in `astro dev`, after the styles of
+  the project, where they won from overrides in the same layer.
+
 ## 0.3.0 - 2026-12-23
 [0.3.0]: https://github.com/fylgja/astro/compare/0.2.0...0.3.0
 
