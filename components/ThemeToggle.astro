@@ -175,36 +175,59 @@ const maskId = uid(Astro.locals, "theme-moon");
 		display: initial;
 	}
 
-	.sun-and-moon > * {
-		transform-origin: center;
+	/* The icon follows the theme instead of the pressed state, which is only known once the element
+	   runs. A dark page would otherwise paint the sun first and animate to the moon on every load. */
+	.sun-and-moon {
+		--sun-scale: 1;
+		--beams-opacity: 1;
+		--beams-turn: 0deg;
+		--moon-cx: 24px;
+
+		& > * {
+			transform-origin: center;
+		}
+
+		& > .sun {
+			transform: scale(var(--sun-scale));
+		}
+
+		& > .sun-beams {
+			opacity: var(--beams-opacity);
+			transform: rotate(var(--beams-turn));
+		}
+
+		& > .moon > circle {
+			cx: var(--moon-cx);
+		}
+	}
+
+	:global(:root[data-theme="dark"]) .sun-and-moon {
+		--sun-scale: 1.75;
+		--beams-opacity: 0;
+		--beams-turn: -25deg;
+		--moon-cx: 17px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:is([data-theme="auto"], :not([data-theme]))) .sun-and-moon {
+			--sun-scale: 1.75;
+			--beams-opacity: 0;
+			--beams-turn: -25deg;
+			--moon-cx: 17px;
+		}
+	}
+
+	.theme-button:is(:hover, :focus-visible) .sun-and-moon {
+		--beams-turn: 20deg;
+		--moon-cx: 20px;
 	}
 
 	/* The icon already shows the state, a pressed background would read as a stuck button. */
 	.theme-button[aria-pressed="true"]:not(:active) {
 		--btn-active-bg: var(--btn-bg, transparent);
-	}
 
-	.theme-button:is(:hover, :focus-visible) {
-		& .sun-beams {
-			transform: rotate(20deg);
-		}
-
-		& .moon > circle {
-			cx: 20px;
-		}
-	}
-
-	[aria-pressed="true"] .sun-and-moon {
-		& > .sun {
-			transform: scale(1.75);
-		}
-
-		& > .sun-beams {
-			opacity: 0;
-		}
-
-		& > .moon > circle {
-			cx: 17px;
+		&:hover {
+			--btn-active-bg: var(--btn-hover-bg, var(--btn-bg, color-mix(in srgb, currentcolor, transparent 86%)));
 		}
 	}
 
@@ -220,7 +243,7 @@ const maskId = uid(Astro.locals, "theme-moon");
 					opacity 0.5s var(--ease-3, ease);
 			}
 
-			& .moon > circle {
+			& > .moon > circle {
 				transition: cx 0.25s var(--ease-out-5, ease-out);
 			}
 		}
@@ -232,13 +255,7 @@ const maskId = uid(Astro.locals, "theme-moon");
 			}
 
 			& > .sun-beams {
-				transform: rotate(-25deg);
 				transition-duration: 0.15s;
-			}
-
-			& .moon > circle {
-				transition-delay: 0.25s;
-				transition-duration: 0.5s;
 			}
 		}
 	}
