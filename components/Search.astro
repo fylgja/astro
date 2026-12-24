@@ -31,6 +31,8 @@ interface Props {
 	source?: "json" | "pagefind";
 	/** The index, defaults to `/search.json` or `/pagefind/pagefind.js`, under your `base`. */
 	src?: string;
+	/** `field` looks like an input from 768px and is an icon below it, `icon` is always an icon. */
+	variant?: "field" | "icon";
 	maxResults?: number;
 	/** How many sections of one page can show up in the results. */
 	maxPerPage?: number;
@@ -58,6 +60,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const {
 	source = (typeof __FYLGJA_SEARCH_SOURCE__ === "string" && __FYLGJA_SEARCH_SOURCE__) || "json",
 	src = source === "pagefind" ? `${base}pagefind/pagefind.js` : `${base}search.json`,
+	variant = "field",
 	maxResults = 20,
 	maxPerPage = 3,
 	shortcut = true,
@@ -102,10 +105,17 @@ const searchIcon = "m21 21-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 	data-error-text={errorText}
 	data-pagefind-ignore="all"
 >
-	<button type="button" class="search-open" data-search-open aria-haspopup="dialog" aria-label={label}>
+	<button
+		type="button"
+		class:list={["search-open", variant === "icon" && "--icon"]}
+		data-search-open
+		aria-haspopup="dialog"
+		aria-label={label}
+		title={variant === "icon" ? label : undefined}
+	>
 		<svg width="24" height="24" {...stroke}><path d={searchIcon} /></svg>
-		<span class="search-open-label">{label}</span>
-		{shortcut && <kbd data-search-keys aria-hidden="true" />}
+		{variant === "field" && <span class="search-open-label">{label}</span>}
+		{variant === "field" && shortcut && <kbd data-search-keys aria-hidden="true" />}
 	</button>
 
 	<dialog id={id} closedby="any" aria-label={label} class="search-dialog">
@@ -199,21 +209,27 @@ const searchIcon = "m21 21-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 			}
 		}
 
+		&.--icon {
+			--btn-px: var(--btn-py, 0.375rem);
+		}
+
 		@media (width >= 768px) {
-			--btn-stroke: var(--search-stroke);
-			justify-content: flex-start;
-			gap: 0.5rem;
-			inline-size: 100%;
-			color: var(--search-muted);
+			&:not(.--icon) {
+				--btn-stroke: var(--search-stroke);
+				justify-content: flex-start;
+				gap: 0.5rem;
+				inline-size: 100%;
+				color: var(--search-muted);
 
-			& svg {
-				inline-size: 1em;
-				block-size: 1em;
-			}
+				& svg {
+					inline-size: 1em;
+					block-size: 1em;
+				}
 
-			& kbd:not(:empty) {
-				display: block;
-				margin-inline-start: auto;
+				& kbd:not(:empty) {
+					display: block;
+					margin-inline-start: auto;
+				}
 			}
 		}
 	}
