@@ -41,12 +41,12 @@ import { headingsOf } from "../../site";
 	<Demo
 		title="Edge to edge"
 		center
-		code={`<Offcanvas title="Menu" label="Open menu" style="--body-px: 0">
+		code={`<Offcanvas title="Menu" label="Open menu" style="--dialog-px: 0">
 	<nav>...</nav>
 </Offcanvas>`}
 	>
 		<p slot="intro">Without the padding on the sides, the items reach the edges of the panel.</p>
-		<Offcanvas title="Menu" label="Open menu" style="--body-px: 0" id="edge-menu">
+		<Offcanvas title="Menu" label="Open menu" style="--dialog-px: 0" id="edge-menu">
 			<nav aria-label="Edge to edge">
 				<a href="/" class="btn w-full align" style="--align: start; --btn-radius: 0; --btn-px: var(--size-6)">
 					Home
