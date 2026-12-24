@@ -6,7 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-[unreleased]: https://github.com/fylgja/astro/compare/0.4.0...HEAD
+[unreleased]: https://github.com/fylgja/astro/compare/0.5.0...HEAD
+
+## 0.5.0 - 2026-12-24
+[0.5.0]: https://github.com/fylgja/astro/compare/0.4.0...0.5.0
+
+### Added
+
+- Search takes `variant="icon"`, which keeps the button an icon on every screen size.
+- `--dialog-px` sets the padding on the sides of the Offcanvas body, like `0` for menu items that
+  reach the edges of the panel.
+
+### Changed
+
+- The close button of the Search dialog shows a cross instead of `Esc`, like the Modal and the
+  Offcanvas. The clear button of the browser is hidden, as it would be a second cross next to it.
+
+### Fixed
+
+- The `button` variant of ThemeToggle shows its hover in dark mode.
+- The icon of the `button` variant of ThemeToggle no longer animates from the sun to the moon on
+  every page load in dark mode.
+- The focus ring of the Search field is as strong as on other form fields.
 
 ## 0.4.0 - 2026-12-24
 [0.4.0]: https://github.com/fylgja/astro/compare/0.3.0...0.4.0
