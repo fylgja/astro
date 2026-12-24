@@ -16,3 +16,12 @@ taller than the screen.
 | Prop   | Default | Does                                          |
 | ------ | ------- | --------------------------------------------- |
 | `side` | `"end"` | The edge it slides in from, `end` or `start`. |
+
+Set `--dialog-px` to change the padding on the sides of the body, like `0` for menu items that reach
+the edges of the panel. The title keeps its own padding.
+
+```astro
+<Offcanvas title="Menu" style="--dialog-px: 0">
+	<nav>...</nav>
+</Offcanvas>
+```

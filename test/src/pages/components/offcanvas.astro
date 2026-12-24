@@ -9,7 +9,7 @@ import { headingsOf } from "../../site";
 <Docs
 	title="Offcanvas"
 	description="A panel that slides in from the side."
-	headings={headingsOf(["From the end", "From the start"])}
+	headings={headingsOf(["From the end", "From the start", "Edge to edge"])}
 >
 	<h1>Offcanvas</h1>
 
@@ -35,6 +35,23 @@ import { headingsOf } from "../../site";
 	>
 		<Offcanvas title="Filters" label="Open filters" side="start">
 			<p>The same panel, sliding in from the start edge.</p>
+		</Offcanvas>
+	</Demo>
+
+	<Demo
+		title="Edge to edge"
+		center
+		code={`<Offcanvas title="Menu" label="Open menu" style="--dialog-px: 0">
+	<nav>...</nav>
+</Offcanvas>`}
+	>
+		<p slot="intro">Without the padding on the sides, the items reach the edges of the panel.</p>
+		<Offcanvas title="Menu" label="Open menu" style="--dialog-px: 0" id="edge-menu">
+			<nav aria-label="Edge to edge">
+				<a href="/" class="btn w-full align" style="--align: start; --btn-radius: 0; --btn-px: var(--size-6)">
+					Home
+				</a>
+			</nav>
 		</Offcanvas>
 	</Demo>
 </Docs>

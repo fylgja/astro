@@ -129,6 +129,7 @@ const checks = [
 		expect: [
 			["offcanvas", /<dialog id="settings"[^>]* class="offcanvas open:flex flex-col clip"/],
 			["offcanvas from the start", /<dialog id="offcanvas-[^"]+"[^>]* class="offcanvas open:flex flex-col clip --start"/],
+			["offcanvas without padding on the sides of the body", /<dialog id="edge-menu"[^>]* style="--p: 0; --dialog-px: 0"/],
 			["offcanvas body scrolls", /class="flex-auto scroll-y scroll-mask"/],
 		],
 	},
