@@ -25,6 +25,7 @@ export const components: ComponentPage[] = [
 	{ label: "Modal", href: "/components/modal/", description: "A dialog opened from a button." },
 	{ label: "Offcanvas", href: "/components/offcanvas/", description: "A panel that slides in from the side." },
 	{ label: "Pagination", href: "/components/pagination/", description: "Page links for a route that uses paginate()." },
+	{ label: "Search", href: "/components/search/", description: "A search dialog on Pagefind or a JSON index." },
 	{ label: "Share", href: "/components/share/", description: "The share sheet, copy link and email, with room for more." },
 	{ label: "Tabs", href: "/components/tabs/", description: "Tabs with a panel each, with keyboard support." },
 	{ label: "Theme toggle", href: "/components/theme-toggle/", description: "Switch between light and dark, or follow the system." },

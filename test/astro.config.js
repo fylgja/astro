@@ -20,6 +20,7 @@ export default defineConfig({
 			},
 			mdx: true,
 			sitemap: true,
+			search: { pagefind: true },
 			autoInclude: [
 				"@fylgja/tokens",
 				"@fylgja/base",

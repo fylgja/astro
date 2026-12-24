@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The `Search` component, a search dialog that works on a Pagefind index or a JSON index of your own.
+- The `search.pagefind` option, which runs Pagefind after the build.
 - Collection items take a `group`, like a series, to filter on and to sort by with the new `group`
   sort. The filter shows the groups and the tags under their own heading, set with `groupsLabel`
   and `tagsLabel`.

@@ -1,0 +1,345 @@
+---
+import { uid } from "./uid.js";
+
+/** One page or section in a JSON index. The keys are short, as the whole index is downloaded. */
+export interface SearchRecord {
+	/** The URL, with the anchor when the record is a section. */
+	u: string;
+	/** Page title. */
+	t: string;
+	/** The text to search in, also cut down to the snippet. */
+	c: string;
+	/** Label of the result, like the section of the site. */
+	s?: string;
+	/** Heading, left out on the record of the page itself. */
+	h?: string;
+	/** Terms the page claims, weighted like its title. */
+	k?: string[];
+	/** Tags, weighted above the text but below the title. */
+	g?: string[];
+	/** Score multiplier. */
+	b?: number;
+}
+
+interface Props {
+	/** `json` searches a static index of your own, `pagefind` the index Pagefind builds. */
+	source?: "json" | "pagefind";
+	/** The index, defaults to `/search.json` or `/pagefind/pagefind.js`, under your `base`. */
+	src?: string;
+	maxResults?: number;
+	/** How many sections of one page can show up in the results. */
+	maxPerPage?: number;
+	/** Opens the dialog on `Ctrl K`, `⌘K` and `/`. */
+	shortcut?: boolean;
+	/** The text of the button, also the name of the dialog. */
+	label?: string;
+	inputLabel?: string;
+	placeholder?: string;
+	idleText?: string;
+	/** `{query}` is replaced with what was searched for. */
+	emptyText?: string;
+	errorText?: string;
+	resultsLabel?: string;
+	closeLabel?: string;
+	navigateText?: string;
+	selectText?: string;
+	id?: string;
+	class?: string;
+	style?: string;
+}
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+const {
+	source = "json",
+	src = source === "pagefind" ? `${base}pagefind/pagefind.js` : `${base}search.json`,
+	maxResults = 20,
+	maxPerPage = 3,
+	shortcut = true,
+	label = "Search",
+	inputLabel = "Search query",
+	placeholder = "Search…",
+	idleText = "Type to search.",
+	emptyText = "No results for “{query}”.",
+	errorText = "Search is unavailable right now.",
+	resultsLabel = "Search results",
+	closeLabel = "Close",
+	navigateText = "to navigate",
+	selectText = "to select",
+	id = uid(Astro.locals, "search", [source, src]),
+	class: className,
+	style,
+} = Astro.props;
+
+const inputId = `${id}-input`;
+const resultsId = `${id}-results`;
+const stroke = {
+	viewBox: "0 0 24 24",
+	fill: "none",
+	stroke: "currentColor",
+	"stroke-width": "2",
+	"stroke-linecap": "round",
+	"stroke-linejoin": "round",
+	"aria-hidden": "true",
+} as const;
+const searchIcon = "m21 21-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
+---
+
+<fylgja-search
+	class:list={["block", className]}
+	style={style}
+	data-source={source}
+	data-src={src}
+	data-max-results={maxResults}
+	data-max-per-page={maxPerPage}
+	data-shortcut={shortcut || undefined}
+	data-empty-text={emptyText}
+	data-error-text={errorText}
+	data-pagefind-ignore="all"
+>
+	<button type="button" class="search-open" data-search-open aria-haspopup="dialog" aria-label={label}>
+		<svg width="24" height="24" {...stroke}><path d={searchIcon} /></svg>
+		<span class="search-open-label">{label}</span>
+		{shortcut && <kbd data-search-keys aria-hidden="true" />}
+	</button>
+
+	<dialog id={id} closedby="any" aria-label={label} class="search-dialog">
+		<search>
+			<form autocomplete="off" class="search-field">
+				<svg width="18" height="18" {...stroke}><path d={searchIcon} /></svg>
+				<label class="sr-only" for={inputId}>{inputLabel}</label>
+				<input
+					id={inputId}
+					data-search-input
+					type="search"
+					name="q"
+					placeholder={placeholder}
+					autocomplete="off"
+					autocorrect="off"
+					autocapitalize="off"
+					spellcheck="false"
+					role="combobox"
+					aria-expanded="false"
+					aria-controls={resultsId}
+					aria-autocomplete="list"
+				/>
+				<button type="button" data-search-close aria-label={closeLabel}><kbd>Esc</kbd></button>
+			</form>
+			<div class="search-panel scroll-y">
+				<div id={resultsId} data-search-results role="listbox" aria-label={resultsLabel}></div>
+				<p class="search-status" data-search-status role="status">{idleText}</p>
+			</div>
+		</search>
+		<div class="search-hints">
+			<span>
+				<svg width="14" height="14" {...stroke}>
+					<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16" />
+				</svg>
+				{navigateText}
+			</span>
+			<span>
+				<svg width="14" height="14" {...stroke}>
+					<path d="M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5" />
+				</svg>
+				{selectText}
+			</span>
+		</div>
+		<template>
+			<a class="search-hit" role="option" aria-selected="false" tabindex="-1">
+				<span class="search-hit-title"><span data-hit-title></span><span data-hit-heading></span></span>
+				<span class="search-hit-label" data-hit-label></span>
+				<span class="search-hit-text" data-hit-text></span>
+			</a>
+		</template>
+	</dialog>
+</fylgja-search>
+
+<script>
+	import "./Search.element.js";
+	import "./invokers.js";
+</script>
+
+<style>
+	fylgja-search {
+		--search-stroke: color-mix(in oklab, var(--root-bg) 80%, var(--root-fg));
+		--search-muted: color-mix(in oklab, var(--root-fg) 70%, var(--root-bg));
+	}
+
+	fylgja-search:not(:defined) .search-open {
+		visibility: hidden;
+	}
+
+	kbd {
+		padding: 0.125rem 0.375rem;
+		border: 1px solid var(--search-stroke);
+		border-radius: 0.25rem;
+		background: none;
+		color: inherit;
+		font-family: inherit;
+		font-size: 0.75rem;
+	}
+
+	.search-open {
+		--btn-stroke: transparent;
+
+		& kbd {
+			display: none;
+		}
+
+		@media (width < 768px) {
+			--btn-px: var(--btn-py, 0.375rem);
+
+			& .search-open-label {
+				display: none;
+			}
+		}
+
+		@media (width >= 768px) {
+			--btn-stroke: var(--search-stroke);
+			justify-content: flex-start;
+			gap: 0.5rem;
+			inline-size: 100%;
+			color: var(--search-muted);
+
+			& svg {
+				inline-size: 1em;
+				block-size: 1em;
+			}
+
+			& kbd:not(:empty) {
+				display: block;
+				margin-inline-start: auto;
+			}
+		}
+	}
+
+	.search-dialog {
+		--my: max(4vh, 1rem) auto;
+		inline-size: min(100% - 2rem, 40rem);
+		max-block-size: min(32rem, 100% - 2rem);
+		padding: 0;
+
+		&[open] {
+			display: grid;
+			grid-template-rows: minmax(0, 1fr) auto;
+		}
+
+		& > search {
+			display: grid;
+			grid-template-rows: auto minmax(0, 1fr);
+			min-block-size: 0;
+		}
+	}
+
+	.search-field {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 1rem;
+		border-block-end: 1px solid var(--search-stroke);
+
+		& svg {
+			flex-shrink: 0;
+		}
+
+		& input {
+			--form-py: 1rem;
+			--form-px: 0.25rem;
+			--form-border-width: 0;
+			--form-bg: transparent;
+			--outline-offset: -2px;
+			flex: 1;
+			min-inline-size: 0;
+		}
+
+		& button {
+			--btn-stroke: transparent;
+			--btn-px: 0.25rem;
+			--btn-py: 0.25rem;
+		}
+	}
+
+	.search-panel {
+		padding: 0.5rem;
+	}
+
+	.search-status {
+		margin: 0;
+		padding: 1.5rem 0.5rem;
+		color: var(--search-muted);
+		font-size: 0.875rem;
+		text-align: center;
+
+		&:empty {
+			padding: 0;
+		}
+	}
+
+	.search-hit {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.125rem 0.75rem;
+		align-items: baseline;
+		padding: 0.625rem 0.75rem;
+		border-radius: 0.5rem;
+		color: inherit;
+		text-decoration: none;
+		scroll-margin: 0.5rem;
+
+		&[aria-selected="true"] {
+			background-color: color-mix(in oklab, currentcolor 10%, transparent);
+		}
+
+		& :global(mark) {
+			padding: 0;
+			background: none;
+			color: color-mix(in oklab, var(--link-color, var(--brand, currentcolor)) 80%, var(--root-fg));
+			font-weight: 600;
+		}
+	}
+
+	.search-hit-title {
+		font-weight: 500;
+	}
+
+	[data-hit-heading]::before {
+		content: "›" / "";
+		margin-inline: 0.375rem;
+		color: var(--search-muted);
+	}
+
+	.search-hit-label {
+		color: var(--search-muted);
+		font-size: 0.75rem;
+	}
+
+	.search-hit-text {
+		grid-column: 1 / -1;
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		color: var(--search-muted);
+		font-size: 0.875rem;
+		font-weight: 400;
+	}
+
+	.search-hints {
+		display: flex;
+		gap: 1rem;
+		padding: 0.625rem 1rem;
+		border-block-start: 1px solid var(--search-stroke);
+		color: var(--search-muted);
+		font-size: 0.875rem;
+
+		& span {
+			display: flex;
+			gap: 0.375rem;
+			align-items: center;
+		}
+
+		@media (width < 640px) {
+			display: none;
+		}
+	}
+</style>

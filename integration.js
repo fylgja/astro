@@ -12,6 +12,7 @@ const SATTERI = "satteri";
 
 const MDX = "@astrojs/mdx";
 const SITEMAP = "@astrojs/sitemap";
+const PAGEFIND = "pagefind";
 const SITEMAP_FILENAME_BASE = "sitemap";
 
 // Read by the Base layout, guarded with `typeof` so it still renders without this integration.
@@ -71,11 +72,18 @@ const FEATURE_DEFAULTS = {
  */
 
 /**
+ * @typedef {object} FylgjaSearchOptions
+ * @property {boolean|object} [pagefind] Runs Pagefind after the build, an object is passed to its
+ *   `createIndex()`.
+ */
+
+/**
  * @typedef {object} FylgjaOptions
  * @property {boolean|FylgjaMarkdownOptions} [markdown] Everything that touches `markdown` in the
  *   Astro config, `false` to leave all of it alone.
  * @property {boolean|object} [mdx] Adds `@astrojs/mdx`, `false` to leave it out.
  * @property {boolean|object} [sitemap] Adds `@astrojs/sitemap`, `false` to leave it out.
+ * @property {FylgjaSearchOptions} [search] Builds an index for the Search component, off by default.
  * @property {boolean|string[]} [autoInclude] Fylgja packages to load the stylesheet of, `false` to
  *   load none. An array replaces the default list, in the order given.
  * @property {boolean} [layer] Loads the stylesheets in the `theme`, `base`, `components` and
@@ -212,6 +220,44 @@ function sitemapHref(config, addedOptions) {
 	const filenameBase = addedOptions?.filenameBase ?? SITEMAP_FILENAME_BASE;
 	const base = config.base.endsWith("/") ? config.base : `${config.base}/`;
 	return `${base}${filenameBase}-index.xml`;
+}
+
+/**
+ * Indexes the built pages with Pagefind, and writes the index next to them.
+ * @param {URL} dir The folder with the built pages.
+ * @param {object} options Options for `createIndex()`.
+ * @param {import("astro").AstroIntegrationLogger} logger
+ * @returns {Promise<void>}
+ */
+async function buildPagefind(dir, options, logger) {
+	let pagefind;
+	try {
+		pagefind = await import(PAGEFIND);
+	} catch (error) {
+		if (error?.code !== "ERR_MODULE_NOT_FOUND" || !error.message.includes(PAGEFIND)) throw error;
+		// Only a project that asked for it gets here, and a skipped index is a broken search.
+		throw new Error("`search.pagefind` needs the pagefind package, run `npm install pagefind`.");
+	}
+
+	/**
+	 * Pagefind reports its errors instead of throwing them.
+	 * @template {{ errors: string[] }} T
+	 * @param {T} response
+	 * @returns {T}
+	 */
+	const check = (response) => {
+		if (response.errors.length > 0) throw new Error(`Pagefind failed: ${response.errors.join(", ")}`);
+		return response;
+	};
+
+	try {
+		const { index } = check(await pagefind.createIndex(options));
+		const { page_count: pages } = check(await index.addDirectory({ path: fileURLToPath(dir) }));
+		check(await index.writeFiles({ outputPath: fileURLToPath(new URL("pagefind/", dir)) }));
+		logger.info(`Pagefind indexed ${pages} pages`);
+	} finally {
+		await pagefind.close();
+	}
 }
 
 /**
@@ -416,6 +462,7 @@ export function fylgja(options = {}) {
 	const markdown = featureOptions(options.markdown);
 	const autoInclude = cssSpecifiers(options.autoInclude);
 	const layer = options.layer !== false;
+	const pagefind = options.search?.pagefind ? featureOptions(options.search.pagefind) : null;
 
 	let sitemapOptions = null;
 	let sitemap = null;
@@ -459,6 +506,9 @@ export function fylgja(options = {}) {
 			},
 			"astro:config:done"({ config }) {
 				sitemap = sitemapHref(config, sitemapOptions);
+			},
+			async "astro:build:done"({ dir, logger }) {
+				if (pagefind) await buildPagefind(dir, pagefind, logger);
 			},
 		},
 	};

@@ -7,6 +7,7 @@ Every option takes `true`, `false`, or its own options object.
 | `markdown`    | `true`  | Everything that touches `markdown` in the Astro config, see below.                       |
 | `mdx`         | `true`  | Adds [@astrojs/mdx](https://docs.astro.build/en/guides/integrations-guide/mdx/).         |
 | `sitemap`     | `true`  | Adds [@astrojs/sitemap](https://docs.astro.build/en/guides/integrations-guide/sitemap/). |
+| `search`      | off     | `{ pagefind: true }` builds an index after the build, see [Search](components/search.md#pagefind). |
 | `autoInclude` | `true`  | Loads the stylesheet of the Fylgja packages that are installed, see [Styling](styling.md). |
 | `layer`       | `true`  | Loads those stylesheets in the `theme`, `base`, `components` and `utilities` layers, see [Cascade layers](styling.md#cascade-layers). |
 

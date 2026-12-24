@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "astro";
 
 import fylgja from "@fylgja/astro";
+import { searchRecords } from "@fylgja/astro/components/search-json.js";
 
 /**
  * @typedef {object} Check
@@ -62,6 +63,21 @@ const checks = [
 			["drafts in the filter", /<option[^>]* value="draft"[^>]*>Coming up<\/option>/],
 			["close button targets its own dialog", /<dialog[^>]* id="(collection-[^"]+)".*commandfor="\1"/s],
 		],
+	},
+	{
+		file: "components/search/index.html",
+		expect: [
+			["pagefind bundle by default", /<fylgja-search[^>]* data-source="pagefind"[^>]* data-src="\/pagefind\/pagefind\.js"/],
+			["json index by default", /<fylgja-search[^>]* data-source="json"[^>]* data-src="\/search\.json"/],
+			["the dialog stays out of the pagefind index", /<fylgja-search[^>]* data-pagefind-ignore="all"/],
+			["input tied to its results", /<input[^>]* role="combobox"[^>]* aria-controls="(search-[^"]+)".*<div[^>]* id="\1"[^>]* role="listbox"/s],
+			["shortcut off", /<fylgja-search(?![^>]* data-shortcut)[^>]* data-src="\/search\.json"/],
+			["result template in the dialog", /<dialog.*<template[^>]*>.*role="option".*<\/template>.*<\/dialog>/s],
+		],
+	},
+	{
+		file: "pagefind/pagefind.js",
+		expect: [["pagefind bundle written after the build", "debouncedSearch"]],
 	},
 	{
 		file: "components/share/index.html",
@@ -333,6 +349,43 @@ for (const { file, expect } of checks) {
 			console.error(`FAIL ${file}: ${label}\n     missing ${JSON.stringify(needle)}`);
 			failed++;
 		}
+	}
+}
+
+/**
+ * Searches a fixed set of records.
+ * @param {string} query
+ * @param {number} [maxPerPage]
+ * @returns {string[]} The URLs of the results, best first.
+ */
+const searchUrls = (query, maxPerPage = 3) =>
+	searchRecords(
+		[
+			{ u: "/media-card/", t: "Media card", c: "A card with an image.", g: ["card"] },
+			{ u: "/card/", t: "Card", c: "Groups content.", k: ["panel"] },
+			{ u: "/card/#install", t: "Card", h: "Install", c: "Run npm." },
+			{ u: "/form/", t: "Form", c: "Inputs in a card." },
+			{ u: "/form/#a", t: "Form", h: "Border one", c: "" },
+			{ u: "/form/#b", t: "Form", h: "Border two", c: "" },
+		],
+		query,
+		{ maxResults: 20, maxPerPage },
+	).map(({ url }) => url);
+
+for (const [label, actual, expected] of [
+	["the page named for the query comes first, without its sections", searchUrls("card"), ["/card/", "/media-card/", "/form/"]],
+	["every term has to match", searchUrls("card image"), ["/media-card/"]],
+	["a heading links to its section", searchUrls("install"), ["/card/#install"]],
+	["a longer form finds a keyword", searchUrls("panels"), ["/card/"]],
+	["sections of one page are capped", searchUrls("border", 1), ["/form/#a"]],
+	["regex characters are plain text", searchUrls("(.*"), []],
+	["only spaces finds nothing", searchUrls("  "), []],
+]) {
+	if (JSON.stringify(actual) === JSON.stringify(expected)) {
+		console.log(`ok   search: ${label}`);
+	} else {
+		console.error(`FAIL search: ${label}, got ${JSON.stringify(actual)}`);
+		failed++;
 	}
 }
 
