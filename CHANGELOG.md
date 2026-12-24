@@ -6,12 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-[unreleased]: https://github.com/fylgja/astro/compare/0.3.0...HEAD
+[unreleased]: https://github.com/fylgja/astro/compare/0.4.0...HEAD
+
+## 0.4.0 - 2026-12-24
+[0.4.0]: https://github.com/fylgja/astro/compare/0.3.0...0.4.0
 
 ### Added
 
 - The `Search` component, a search dialog that works on a Pagefind index or a JSON index of your own.
-- The `search.pagefind` option, which runs Pagefind after the build.
+- The `search.pagefind` option, which runs Pagefind after the build and makes it the default source
+  of `Search`.
 - Collection items take a `group`, like a series, to filter on and to sort by with the new `group`
   sort. The filter shows the groups and the tags under their own heading, set with `groupsLabel`
   and `tagsLabel`.
@@ -27,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `autoInclude` stylesheets no longer load a second time in `astro dev`, after the styles of
   the project, where they won from overrides in the same layer.
+- An error from inside the MDX or sitemap integration is no longer reported as a package that is not
+  installed.
 
 ## 0.3.0 - 2026-12-23
 [0.3.0]: https://github.com/fylgja/astro/compare/0.2.0...0.3.0
